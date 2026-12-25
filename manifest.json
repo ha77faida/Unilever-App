@@ -1,0 +1,9 @@
+{
+  "name": "Unilever Van Stock",
+  "short_name": "Van Stock",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#0b6b45",
+  "description": "Sample van stock issue and closing app"
+}

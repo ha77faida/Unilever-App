@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6b45">
+<link rel="manifest" href="manifest.json">
+<title>Unilever Van Stock</title>
+<style>
+:root{--green:#0b6b45;--bg:#f3f6f4;--ink:#17231d;--muted:#68766e;--line:#e1e9e4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:white;padding:20px 17px 18px;border-radius:0 0 22px 22px}
+header small{opacity:.82}header h1{font-size:22px;margin:5px 0}
+main{max-width:620px;margin:auto;padding:14px 14px 90px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.tab{border:1px solid var(--line);background:white;border-radius:13px;padding:12px 5px;font-weight:650;color:var(--muted)}
+.tab.active{background:#e2f2e9;border-color:#b6ddc6;color:var(--green)}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:15px;margin:11px 0;box-shadow:0 3px 12px #183c2810}
+h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input{width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px;font:inherit;background:white}
+button{border:0;border-radius:12px;padding:12px 15px;font:inherit;font-weight:700;background:var(--green);color:white}
+button.secondary{background:#edf3ef;color:var(--green)}
+button.danger{background:#fff0ed;color:#b33c2d}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}
+.search{position:relative;margin:8px 0 12px}.search input{padding-left:40px;background:#f9fbfa}
+.search:before{content:"⌕";position:absolute;left:14px;top:5px;font-size:25px;color:#75847b}
+.product{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.product:first-child{border-top:0}.product strong{display:block}.product small{color:var(--muted)}
+.qty{width:86px;text-align:center;padding:9px}
+.pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#eaf4ee;color:var(--green);white-space:nowrap}
+.muted{color:var(--muted);font-size:13px}.stat{font-size:25px;font-weight:750}
+.list-empty{padding:18px;text-align:center;color:var(--muted)}
+footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
+@media(min-width:600px){main{padding-top:20px}}
+</style>
+</head>
+<body>
+<header><small>FIELD SALES • SAMPLE VERSION</small><h1>Unilever Van Stock</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="issue">Morning Issue</button>
+<button class="tab" data-tab="closing">Evening Closing</button>
+<button class="tab" data-tab="history">History</button>
+</div>
+
+<section id="issue" class="panel active">
+<div class="card">
+<h2>Today's opening stock</h2>
+<div class="row"><div><div class="muted">Carry-forward</div><div class="stat" id="carryTotal">0</div></div><div><div class="muted">New issue</div><div class="stat" id="issueTotal">0</div></div></div>
+<p class="muted">Search a product by name or code, then enter the issued quantity.</p>
+<div class="search"><input id="productSearch" type="search" placeholder="Search products or product codes…" autocomplete="off"></div>
+<div id="productList"></div>
+<div class="row" style="margin-top:14px"><button id="saveIssue">Save morning issue</button><button class="secondary" id="resetIssue">Clear inputs</button></div>
+</div>
+<div class="card">
+<h2>Record sales</h2>
+<label>Product</label><div class="search"><input id="saleSearch" type="search" placeholder="Search product for sale…"></div>
+<div id="saleList"></div>
+<p class="muted">Sales quantities reduce available van stock. This sample stores data on this device only.</p>
+<button id="saveSales">Save sales</button>
+</div>
+</section>
+
+<section id="closing" class="panel">
+<div class="card">
+<h2>Evening physical closing</h2>
+<p class="muted">Enter the physical quantity remaining in the van. Any stock unloaded/returned to warehouse can also be entered.</p>
+<div class="search"><input id="closingSearch" type="search" placeholder="Search products or codes…"></div>
+<div id="closingList"></div>
+<button id="saveClosing" style="width:100%;margin-top:14px">Save evening closing</button>
+</div>
+</section>
+
+<section id="history" class="panel">
+<div class="card"><h2>Stock history</h2><div id="historyList" class="muted">No records yet.</div><button class="secondary" id="exportCsv" style="width:100%;margin-top:12px">Export CSV</button></div>
+</section>
+</main>
+<footer>Unilever Van Stock • Local demo • Cloud sync not connected</footer>
+<script>
+const PRODUCTS=[
+ {code:"UL001",name:"Surf Excel",pack:"Powder"},
+ {code:"UL002",name:"Lux",pack:"Soap"},
+ {code:"UL003",name:"Lifebuoy",pack:"Soap"},
+ {code:"UL004",name:"Sunsilk",pack:"Shampoo"},
+ {code:"UL005",name:"Dove",pack:"Personal Care"},
+ {code:"UL006",name:"Rin",pack:"Detergent"}
+];
+const KEY="unileverVanStockV2";
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},history:[]};
+const $=id=>document.getElementById(id);
+const qty=(obj,code)=>Number(obj[code]||0);
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
+function total(obj){return PRODUCTS.reduce((s,p)=>s+qty(obj,p.code),0)}
+function available(p){return qty(state.carry,p.code)+qty(state.opening,p.code)-qty(state.sales,p.code)}
+function filtered(q){q=q.trim().toLowerCase();return PRODUCTS.filter(p=>!q||p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q)||p.pack.toLowerCase().includes(q))}
+function productRows(target,query,kind){
+ const arr=filtered($(query).value);
+ if(!arr.length){$(target).innerHTML='<div class="list-empty">No matching product found</div>';return}
+ $(target).innerHTML=arr.map(p=>{
+  let right="",sub=p.code+" · "+p.pack;
+  if(kind==="issue") right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Qty" data-issue="${p.code}" value="${qty(state.opening,p.code)||""}">`;
+  if(kind==="sale") {sub+=` · Available: ${available(p)}`;right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Sold" data-sale="${p.code}" value="${qty(state.sales,p.code)||""}">`;}
+  if(kind==="closing") right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Physical" data-close="${p.code}" value="${state.closing[p.code]??""}">`;
+  return `<div class="product"><div><strong>${p.name}</strong><small>${sub}</small></div>${right}</div>`;
+ }).join("");
+}
+function capture(selector,obj){document.querySelectorAll(selector).forEach(el=>{const n=Math.max(0,Number(el.value||0));if(n)obj[el.dataset[Object.keys(el.dataset)[0]]]=n;else delete obj[el.dataset[Object.keys(el.dataset)[0]]]})}
+function renderAll(){
+ $("carryTotal").textContent=total(state.carry);
+ $("issueTotal").textContent=total(state.opening);
+ productRows("productList","productSearch","issue");
+ productRows("saleList","saleSearch","sale");
+ productRows("closingList","closingSearch","closing");
+ $("historyList").innerHTML=state.history.length?state.history.slice().reverse().map(h=>`<div class="product"><div><strong>${h.date}</strong><small>${h.label}</small></div><span class="pill">${h.total} units</span></div>`).join(""):'No records yet.';
+}
+["productSearch","saleSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","saleList","closingList"][i],id,["issue","sale","closing"][i])));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");renderAll()}));
+$("saveIssue").onclick=()=>{capture("[data-issue]",state.opening);state.history.push({date:new Date().toLocaleDateString(),label:"Morning issue saved",total:total(state.opening)});save();alert("Morning issue saved.")};
+$("resetIssue").onclick=()=>{state.opening={};save()};
+$("saveSales").onclick=()=>{capture("[data-sale]",state.sales);state.history.push({date:new Date().toLocaleDateString(),label:"Sales saved",total:total(state.sales)});save();alert("Sales saved.")};
+$("saveClosing").onclick=()=>{
+ capture("[data-close]",state.closing);
+ state.unloaded={};
+ PRODUCTS.forEach(p=>{const expected=available(p);const physical=qty(state.closing,p.code);state.unloaded[p.code]=Math.max(0,expected-physical)});
+ state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing saved",total:total(state.closing)});
+ state.carry={...state.closing};state.opening={};state.sales={};state.closing={};save();alert("Closing saved. Physical closing carried forward as next opening stock.");
+};
+$("exportCsv").onclick=()=>{
+ const rows=[["Date","Activity","Units"],...state.history.map(h=>[h.date,h.label,h.total])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="unilever-stock-history.csv";a.click();URL.revokeObjectURL(a.href);
+};
+renderAll();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
