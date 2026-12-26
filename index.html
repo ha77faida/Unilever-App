@@ -39,6 +39,14 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <body>
 <header><small>FIELD SALES • SAMPLE VERSION</small><h1>Unilever Van Stock</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
 <main>
+<div class="card" id="cloudLogin">
+<h2>Cloud account sign in</h2>
+<p class="muted">Sign in with your Unilever Admin or salesman account to load the live product catalogue.</p>
+<label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
+<label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your password">
+<div class="row" style="margin-top:12px"><button id="cloudSignIn">Sign in</button><button class="secondary" id="cloudSignOut" type="button">Sign out</button></div>
+<p class="muted" id="cloudStatus" role="status">Cloud connection is ready. Sign in to load products.</p>
+</div>
 <div class="tabs">
 <button class="tab active" data-tab="issue">Morning Issue</button>
 <button class="tab" data-tab="closing">Evening Closing</button>
@@ -77,9 +85,10 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <div class="card"><h2>Stock history</h2><div id="historyList" class="muted">No records yet.</div><button class="secondary" id="exportCsv" style="width:100%;margin-top:12px">Export CSV</button></div>
 </section>
 </main>
-<footer>Unilever Van Stock • Local demo • Cloud sync not connected</footer>
+<footer>Unilever Van Stock • Cloud catalogue login enabled • Stock sync pending</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const PRODUCTS=[
+let PRODUCTS=[
  {code:"UL001",name:"Surf Excel",pack:"Powder"},
  {code:"UL002",name:"Lux",pack:"Soap"},
  {code:"UL003",name:"Lifebuoy",pack:"Soap"},
@@ -88,6 +97,35 @@ const PRODUCTS=[
  {code:"UL006",name:"Rin",pack:"Detergent"}
 ];
 const KEY="unileverVanStockV2";
+const SUPABASE_URL="https://frhrgjbtooyddeiwqfom.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
+const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+function cloudMessage(message){$("cloudStatus").textContent=message}
+async function loadCloudProducts(){
+ if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
+ cloudMessage("Checking account…");
+ const {data:{user},error:userError}=await cloudClient.auth.getUser();
+ if(userError||!user){cloudMessage("Not signed in. Local demo data remains on this device.");return}
+ const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active").eq("id",user.id).maybeSingle();
+ if(profileError||!profile||!profile.active){await cloudClient.auth.signOut();cloudMessage("Account is inactive or profile is not configured. Contact Admin.");return}
+ const {data:products,error}=await cloudClient.from("products").select("product_code,name,category,pack_size,sale_price,active").eq("active",true).order("name");
+ if(error){cloudMessage("Signed in, but product catalogue could not load: "+error.message);return}
+ PRODUCTS=(products||[]).map(p=>({code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
+ renderAll();
+ cloudMessage("Signed in as "+(profile.full_name||profile.role)+". Loaded "+PRODUCTS.length+" active cloud products. Stock entries are still saved on this device only.");
+}
+$("cloudSignIn").onclick=async()=>{
+ if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
+ const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;
+ if(!email||!password){cloudMessage("Enter your email and password.");return}
+ $("cloudSignIn").disabled=true;cloudMessage("Signing in…");
+ const {error}=await cloudClient.auth.signInWithPassword({email,password});
+ $("cloudSignIn").disabled=false;
+ if(error){cloudMessage("Sign in failed: "+error.message);return}
+ await loadCloudProducts();
+};
+$("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();cloudMessage("Signed out. Local demo data remains on this device.");};
+if(cloudClient)loadCloudProducts();
 let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},history:[]};
 const $=id=>document.getElementById(id);
 const qty=(obj,code)=>Number(obj[code]||0);
