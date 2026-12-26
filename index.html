@@ -99,8 +99,9 @@ let PRODUCTS=[
 const KEY="unileverVanStockV2";
 const SUPABASE_URL="https://frhrgjbtooyddeiwqfom.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
+const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-function cloudMessage(message){$("cloudStatus").textContent=message}
+function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
 async function loadCloudProducts(){
  if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
  cloudMessage("Checking account…");
@@ -115,19 +116,21 @@ async function loadCloudProducts(){
  cloudMessage("Signed in as "+(profile.full_name||profile.role)+". Loaded "+PRODUCTS.length+" active cloud products. Stock entries are still saved on this device only.");
 }
 $("cloudSignIn").onclick=async()=>{
- if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
- const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;
- if(!email||!password){cloudMessage("Enter your email and password.");return}
- $("cloudSignIn").disabled=true;cloudMessage("Signing in…");
- const {error}=await cloudClient.auth.signInWithPassword({email,password});
- $("cloudSignIn").disabled=false;
- if(error){cloudMessage("Sign in failed: "+error.message);return}
- await loadCloudProducts();
+ const button=$("cloudSignIn");
+ try{
+  if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
+  const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;
+  if(!email||!password){cloudMessage("Enter your email and password.");return}
+  button.disabled=true;cloudMessage("Signing in…");
+  const {error}=await cloudClient.auth.signInWithPassword({email,password});
+  if(error){cloudMessage("Sign in failed: "+error.message);return}
+  await loadCloudProducts();
+ }catch(e){cloudMessage("Login error: "+(e?.message||"Please reload and try again."))}
+ finally{button.disabled=false}
 };
 $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();cloudMessage("Signed out. Local demo data remains on this device.");};
 if(cloudClient)loadCloudProducts();
 let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},history:[]};
-const $=id=>document.getElementById(id);
 const qty=(obj,code)=>Number(obj[code]||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function total(obj){return PRODUCTS.reduce((s,p)=>s+qty(obj,p.code),0)}
