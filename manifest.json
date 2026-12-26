@@ -1,9 +1,20 @@
 {
+  "id": "./",
   "name": "Unilever Van Stock",
-  "short_name": "Van Stock",
+  "short_name": "Unilever Stock",
+  "description": "Unilever field sales and van stock app",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f3f6f4",
   "theme_color": "#0b6b45",
-  "description": "Sample van stock issue and closing app"
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
