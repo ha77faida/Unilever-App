@@ -59,7 +59,13 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="card"><h2>Recent Stock Movements</h2><div id="adminStockList" class="muted">Loading…</div></div>
 <div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
-<div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
+<div class="card"><h2>Create Salesman Account</h2><p class="muted">Create a separate login and assign a van.</p>
+<label>Full name</label><input id="newSalesmanName" placeholder="Salesman full name">
+<label>Email address</label><input id="newSalesmanEmail" type="email" placeholder="salesman@company.com">
+<label>Temporary password (minimum 10 characters)</label><input id="newSalesmanPassword" type="password" placeholder="Set a temporary password">
+<label>Van ID / name (optional)</label><input id="newSalesmanVan" placeholder="Van 01">
+<button id="createSalesman" style="width:100%;margin-top:12px">Create Salesman Login</button>
+</div><div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
 </section>
 <div id="salesmanHome">
 <div class="tabs" id="salesTabs">
@@ -188,6 +194,20 @@ async function loadAdminDashboard(){
  $("adminStockList").innerHTML=moves.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.movement_type)+'</strong><small>'+escapeHtml(x.profiles?.full_name||"")+' · '+new Date(x.movement_date).toLocaleString()+'</small></div><span class="pill">'+Number(x.quantity).toLocaleString()+'</span></div>').join("")||"No stock movements yet.";
  $("adminClosingList").innerHTML=closings.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.profiles?.full_name||"Salesman")+'</strong><small>Expected '+Number(x.expected_quantity)+' · Physical '+Number(x.physical_quantity)+' · Returned '+Number(x.returned_quantity)+' · Difference '+Number(x.variance_quantity)+'</small></div><button class="secondary" data-closing-approve="'+x.id+'">Approve</button></div>').join("")||"No pending closing variances.";
  document.querySelectorAll("[data-closing-approve]").forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const {error}=await cloudClient.from("stock_closings").update({approval_status:"approved",notes:"Variance reviewed and approved by Admin"}).eq("id",btn.dataset.closingApprove);if(error){showNotice("Approval failed: "+error.message,"error");btn.disabled=false;return;}await loadAdminDashboard();showNotice("Closing variance approved.");});
+ $("createSalesman").onclick=async()=>{
+  const name=$("newSalesmanName").value.trim(),email=$("newSalesmanEmail").value.trim(),password=$("newSalesmanPassword").value,van_id=$("newSalesmanVan").value.trim();
+  if(!name||!email||password.length<10){showNotice("Enter name, valid email and a password of at least 10 characters.","error");return;}
+  const btn=$("createSalesman");btn.disabled=true;btn.textContent="Creating account…";
+  try{
+   const {data:{session}}=await cloudClient.auth.getSession();
+   if(!session?.access_token)throw new Error("Admin session expired. Sign in again.");
+   const response=await fetch(SUPABASE_URL+"/functions/v1/admin-create-salesman",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({full_name:name,email,password,van_id})});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"Account creation failed.");
+   $("newSalesmanName").value=$("newSalesmanEmail").value=$("newSalesmanPassword").value=$("newSalesmanVan").value="";
+   await loadAdminDashboard();showNotice("Salesman login created successfully. Email: "+email);
+  }catch(e){showNotice("Salesman creation failed: "+e.message,"error");}
+  finally{btn.disabled=false;btn.textContent="Create Salesman Login";}
+ };
  $("adminSalesmanList").innerHTML=users.filter(x=>x.role!=="admin").map(x=>'<div class="product"><div><strong>'+escapeHtml(x.full_name||"Salesman")+(x.active?' <span class="pill">Active</span>':' <span class="pill" style="background:#fff0ed;color:#a83225">Disabled</span>')+'</strong><small>'+escapeHtml(x.van_id||"No van assigned")+'</small></div><button class="secondary" data-user-toggle="'+x.id+'" data-active="'+(!x.active)+'">'+(x.active?"Disable":"Enable")+'</button></div>').join("")||"No salesman accounts have been added yet.";
  document.querySelectorAll("[data-user-toggle]").forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.userToggle,active=btn.dataset.active==="true";btn.disabled=true;
