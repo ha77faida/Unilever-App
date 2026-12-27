@@ -56,6 +56,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="row"><div><div class="muted">Customers</div><div class="stat" id="adminCustomerCount">0</div></div><div><div class="muted">Invoices</div><div class="stat" id="adminInvoiceCount">0</div></div><div><div class="muted">Outstanding</div><div class="stat" id="adminOutstanding">0</div></div></div>
 </div><div class="card"><h2>Recent invoices</h2><div id="adminInvoiceList" class="muted">Loading…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
+<div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
 </section>
 <div id="salesmanHome">
 <div class="tabs" id="salesTabs">
@@ -165,7 +166,27 @@ $("cloudSignIn").onclick=async()=>{
 $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();localStorage.removeItem(REMEMBER_KEY);cloudProfile=null;$("appShell").style.display="none";$("loginScreen").style.display="block";cloudMessage("Signed out. Please sign in again.");};
 async function loadCustomers(){const {data,error}=await cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name");if(error)throw error;window.customerRows=data||[];$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-async function loadAdminDashboard(){const [cu,iv]=await Promise.all([cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name"),cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name)").order("invoice_date",{ascending:false})]);if(cu.error)throw cu.error;if(iv.error)throw iv.error;const customers=cu.data||[],invoices=iv.data||[];$("adminCustomerCount").textContent=customers.length;$("adminInvoiceCount").textContent=invoices.length;$("adminOutstanding").textContent=invoices.reduce((s,x)=>s+Number(x.outstanding||0),0).toLocaleString();$("adminCustomerList").innerHTML=customers.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.phone||x.address||"")+'</small></div></div>').join("")||"No customers yet.";$("adminInvoiceList").innerHTML=invoices.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.invoice_no)+'</strong><small>'+escapeHtml(x.customers?.name||"")+'</small></div><span class="pill">'+Number(x.total).toLocaleString()+' • Due '+Number(x.outstanding).toLocaleString()+'</span></div>').join("")||"No invoices yet.";}
+async function loadAdminDashboard(){
+ const [cu,iv,us]=await Promise.all([
+  cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name"),
+  cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name)").order("invoice_date",{ascending:false}),
+  cloudClient.from("profiles").select("id,full_name,role,van_id,active").order("full_name")
+ ]);
+ if(cu.error)throw cu.error;if(iv.error)throw iv.error;if(us.error)throw us.error;
+ const customers=cu.data||[],invoices=iv.data||[],users=us.data||[];
+ $("adminCustomerCount").textContent=customers.length;
+ $("adminInvoiceCount").textContent=invoices.length;
+ $("adminOutstanding").textContent=invoices.reduce((s,x)=>s+Number(x.outstanding||0),0).toLocaleString();
+ $("adminCustomerList").innerHTML=customers.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.phone||x.address||"")+'</small></div></div>').join("")||"No customers yet.";
+ $("adminInvoiceList").innerHTML=invoices.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.invoice_no)+'</strong><small>'+escapeHtml(x.customers?.name||"")+'</small></div><span class="pill">'+Number(x.total).toLocaleString()+' • Due '+Number(x.outstanding).toLocaleString()+'</span></div>').join("")||"No invoices yet.";
+ $("adminSalesmanList").innerHTML=users.filter(x=>x.role!=="admin").map(x=>'<div class="product"><div><strong>'+escapeHtml(x.full_name||"Salesman")+(x.active?' <span class="pill">Active</span>':' <span class="pill" style="background:#fff0ed;color:#a83225">Disabled</span>')+'</strong><small>'+escapeHtml(x.van_id||"No van assigned")+'</small></div><button class="secondary" data-user-toggle="'+x.id+'" data-active="'+(!x.active)+'">'+(x.active?"Disable":"Enable")+'</button></div>').join("")||"No salesman accounts have been added yet.";
+ document.querySelectorAll("[data-user-toggle]").forEach(btn=>btn.onclick=async()=>{
+  const id=btn.dataset.userToggle,active=btn.dataset.active==="true";btn.disabled=true;
+  const {error}=await cloudClient.from("profiles").update({active}).eq("id",id);
+  if(error){showNotice("Account update failed: "+error.message,"error");btn.disabled=false;return;}
+  await loadAdminDashboard();showNotice(active?"Salesman account enabled.":"Salesman account disabled.");
+ });
+}
 function invoiceItems(){return PRODUCTS.map(p=>({p,el:document.querySelector('[data-invoice="'+p.code+'"]')})).filter(x=>x.el&&Number(x.el.value)>0).map(x=>({product_id:x.p.id,quantity:Number(x.el.value),unit_price:x.p.price}));}
 function updateInvoiceTotal(){const total=invoiceItems().reduce((s,x)=>s+x.quantity*x.unit_price,0);$("invoiceTotal").textContent=total.toLocaleString();return total;}
 function renderInvoiceProducts(){const q=$("invoiceSearch").value.trim().toLowerCase();const arr=PRODUCTS.filter(p=>p.name.toLowerCase().includes(q)||p.code.toLowerCase().includes(q));$("invoiceProductList").innerHTML=arr.map(p=>'<div class="product"><div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.code+' · '+p.pack+' · Rs '+p.price)+'</small></div><input class="qty" type="number" min="0" step="1" placeholder="Qty" data-invoice="'+escapeHtml(p.code)+'"></div>').join("");$("invoiceProductList").querySelectorAll("[data-invoice]").forEach(el=>el.addEventListener("input",updateInvoiceTotal));}
