@@ -1,4 +1,4 @@
-const CACHE = "unilever-van-stock-v25";
+const CACHE = "unilever-van-stock-v26";
 
 const FILES = [
   "./",
@@ -37,6 +37,21 @@ self.addEventListener("fetch", event => {
         caches.open(CACHE).then(cache => cache.put(event.request, copy));
         return response;
       }).catch(() => caches.match(event.request).then(cached => cached || caches.match("./index.html")))
+    );
+    return;
+  }
+
+  // Keep the Supabase browser SDK available for offline session restoration and queued uploads.
+  if (url.hostname === "cdn.jsdelivr.net" &&
+      url.pathname.includes("/npm/@supabase/supabase-js@2/")) {
+    event.respondWith(
+      caches.open(CACHE).then(async cache => {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        const response = await fetch(event.request);
+        if (response && response.ok) await cache.put(event.request, response.clone());
+        return response;
+      })
     );
     return;
   }
