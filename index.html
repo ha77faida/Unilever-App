@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b6b45">
 <link rel="manifest" href="manifest.json">
-<title>Unilever Van Stock</title>
+<title>Unilever Sales App</title>
 <style>
 :root{--green:#0b6b45;--bg:#f3f6f4;--ink:#17231d;--muted:#68766e;--line:#e1e9e4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -32,12 +32,12 @@ button.danger{background:#fff0ed;color:#b33c2d}
 .pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#eaf4ee;color:var(--green);white-space:nowrap}
 .muted{color:var(--muted);font-size:13px}.stat{font-size:25px;font-weight:750}
 .list-empty{padding:18px;text-align:center;color:var(--muted)}
-footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
+#actionNotice{display:none;margin:12px 14px 0;padding:13px 14px;border:1px solid #b9ddc8;border-radius:13px;background:#eaf6ef;color:#145b38;white-space:pre-wrap;line-height:1.45;font-size:14px}#actionNotice.error{background:#fff1ee;border-color:#f0c2b8;color:#9b3024}#actionNotice.info{background:#eef4fb;border-color:#c9d9ee;color:#284f79}footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
 @media(min-width:600px){main{padding-top:20px}}
 </style>
 </head>
 <body>
-<header><small>UNILEVER FIELD SALES</small><h1>Unilever Van Stock</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
+<header><small>UNILEVER FIELD SALES</small><h1>Unilever Sales App</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
 <main>
 <div class="card" id="cloudLogin">
 <h2>Cloud account sign in</h2>
@@ -85,7 +85,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <div class="card"><h2>Stock history</h2><div id="historyList" class="muted">No records yet.</div><button class="secondary" id="exportCsv" style="width:100%;margin-top:12px">Export CSV</button></div>
 </section>
 </main>
-<footer>Unilever Van Stock • Cloud catalogue and stock sync enabled</footer>
+<footer>Unilever Sales App • Cloud stock sync enabled</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let cloudProfile=null;
@@ -102,7 +102,7 @@ const SUPABASE_URL="https://frhrgjbtooyddeiwqfom.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
 const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
+function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}\nfunction showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";el.textContent=message;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"});}
 async function loadCloudProducts(){
  if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
  cloudMessage("Checking account…");
@@ -165,9 +165,9 @@ function renderAll(){
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");renderAll()}));
 $("saveIssue").onclick=async()=>{
  capture("[data-issue]",state.opening);
- if(!cloudClient||!cloudProfile){alert("Please sign in to your cloud account before saving stock.");return}
+ if(!cloudClient||!cloudProfile){showNotice("Cloud save nahi hua. Pehle apne account mein sign in karein.","error");return}
  const changes=PRODUCTS.map(p=>({p,delta:qty(state.opening,p.code)-qty(state.syncedOpening,p.code)})).filter(x=>x.delta!==0);
- if(!changes.length){alert("No new stock changes to sync.");return}
+ if(!changes.length){showNotice("Koi nayi stock entry nahi mili.\nAap ki saved entries mein koi tabdeeli nahi hui.","info");return}
  const btn=$("saveIssue");btn.disabled=true;btn.textContent="Syncing…";
  try{
   const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"issue",quantity:x.delta,notes:"Morning van stock issue"}));
@@ -175,17 +175,17 @@ $("saveIssue").onclick=async()=>{
   if(error)throw error;
   state.syncedOpening={...state.opening};
   state.history.push({date:new Date().toLocaleDateString(),label:"Morning issue synced to cloud",total:total(state.opening)});
-  save();alert("Morning issue cloud database mein save ho gaya.");
- }catch(e){alert("Cloud save nahi hua: "+(e?.message||"Please try again."));}
+  save();showNotice("Morning Issue — SAVED\nProducts: "+changes.length+"\nTotal issued quantity: "+changes.reduce((s,x)=>s+x.delta,0)+" units\nCloud database mein entry save ho gayi.");
+ }catch(e){showNotice("Morning Issue — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
  finally{btn.disabled=false;btn.textContent="Save morning issue"}
 };
 $("resetIssue").onclick=()=>{state.opening={};save()};
 $("saveSales").onclick=async()=>{
  capture("[data-sale]",state.sales);
- if(!cloudClient||!cloudProfile){alert("Please sign in before saving sales.");return}
+ if(!cloudClient||!cloudProfile){showNotice("Please sign in before saving sales.");return}
  const changes=PRODUCTS.map(p=>({p,delta:qty(state.sales,p.code)-qty(state.syncedSales,p.code)})).filter(x=>x.delta!==0);
- if(!changes.length){alert("No new sales changes to sync.");return}
- for(const x of changes){if(x.delta<0){alert("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>(qty(state.carry,x.p.code)+qty(state.opening,x.p.code)-qty(state.syncedSales,x.p.code))){alert("Sale quantity exceeds available stock for "+x.p.name);return}}
+ if(!changes.length){showNotice("No new sales changes to sync.");return}
+ for(const x of changes){if(x.delta<0){showNotice("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>(qty(state.carry,x.p.code)+qty(state.opening,x.p.code)-qty(state.syncedSales,x.p.code))){showNotice("Sale quantity exceeds available stock for "+x.p.name);return}}
  const btn=$("saveSales");btn.disabled=true;btn.textContent="Syncing…";
  try{
   const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"sale",quantity:x.delta,notes:"Van sale"}));
@@ -193,25 +193,25 @@ $("saveSales").onclick=async()=>{
   if(error)throw error;
   state.syncedSales={...state.sales};
   state.history.push({date:new Date().toLocaleDateString(),label:"Sales synced to cloud",total:changes.reduce((s,x)=>s+x.delta,0)});
-  save();alert("Sales cloud database mein save ho gayi hain.");
- }catch(e){alert("Sales cloud save nahi hui: "+(e?.message||"Please try again."));}
+  save();showNotice("Sales — SAVED\nProducts updated: "+changes.length+"\nTotal sold quantity: "+changes.reduce((s,x)=>s+x.delta,0)+" units\nCloud database mein entry save ho gayi.");
+ }catch(e){showNotice("Sales — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
  finally{btn.disabled=false;btn.textContent="Save sales"}
 };
 $("saveClosing").onclick=async()=>{
  capture("[data-close]",state.closing);
  capture("[data-return]",state.returned);
- if(!cloudClient||!cloudProfile){alert("Please sign in before saving closing stock.");return}
+ if(!cloudClient||!cloudProfile){showNotice("Please sign in before saving closing stock.");return}
  const rows=PRODUCTS.map(p=>{
   const expected=available(p),physical=qty(state.closing,p.code),returned=qty(state.returned,p.code);
   return {p,expected,physical,returned,variance:expected-physical-returned};
  });
  if(rows.some(x=>x.physical<0||x.returned<0)){
-  alert("Quantity cannot be negative. Please check entries.");return;
+  showNotice("Quantity cannot be negative. Please check entries.");return;
  }
  const varianceRows=rows.filter(x=>x.variance!==0);
  if(varianceRows.length){
   const detail=varianceRows.map(x=>x.p.name+": expected "+x.expected+", physical "+x.physical+", returned "+x.returned+", difference "+(x.variance>0?x.variance+" short":Math.abs(x.variance)+" excess")).join("\\n");
-  alert("Closing SAVE NAHI hui. Har product ka Physical + Returned stock expected stock ke barabar hona chahiye. Koi quantity khud se return nahi mani jayegi. Entries durust karein.\\n\\n"+detail);
+  showNotice("Closing SAVE NAHI hui. Har product ka Physical + Returned stock expected stock ke barabar hona chahiye. Koi quantity khud se return nahi mani jayegi. Entries durust karein.\\n\\n"+detail);
   return;
  }
  const btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving closing…";
@@ -227,8 +227,8 @@ $("saveClosing").onclick=async()=>{
   state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
   state.carry={...state.closing};
   state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
-  save();alert("Evening closing cloud mein save ho gayi. Calculation match hai, stock next day carry forward ho gaya.");
- }catch(e){alert("Closing cloud save nahi hui: "+(e?.message||"Please try again."));}
+  save();showNotice("Evening Closing — SAVED\nProducts checked: "+rows.length+"\nPhysical stock next day carry forward ho gaya.\nCalculation match hai aur cloud database mein save ho gaya.");
+ }catch(e){showNotice("Evening Closing — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
  finally{btn.disabled=false;btn.textContent="Save evening closing"}
 };
 $("exportCsv").onclick=()=>{
