@@ -38,6 +38,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </head>
 <body>
 <header><small>UNILEVER FIELD SALES</small><h1>Unilever Sales App</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
+<div id="actionNotice" role="status" aria-live="polite"></div>
 <main>
 <div class="card" id="cloudLogin">
 <h2>Cloud account sign in</h2>
@@ -102,7 +103,8 @@ const SUPABASE_URL="https://frhrgjbtooyddeiwqfom.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
 const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}\nfunction showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";el.textContent=message;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"});}
+function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
+function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";el.textContent=message;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"});}
 async function loadCloudProducts(){
  if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
  cloudMessage("Checking account…");
