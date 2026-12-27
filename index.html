@@ -74,7 +74,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <section id="closing" class="panel">
 <div class="card">
 <h2>Evening physical closing</h2>
-<p class="muted">Enter the physical quantity remaining in the van. Any stock unloaded/returned to warehouse can also be entered.</p>
+<p class="muted">Enter physical remaining and warehouse return separately. Return is never calculated automatically. Any difference is saved as pending Admin approval.</p>
 <div class="search"><input id="closingSearch" type="search" placeholder="Search products or codes…"></div>
 <div id="closingList"></div>
 <button id="saveClosing" style="width:100%;margin-top:14px">Save evening closing</button>
@@ -132,8 +132,9 @@ $("cloudSignIn").onclick=async()=>{
 };
 $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();cloudMessage("Signed out. Local demo data remains on this device.");};
 if(cloudClient)loadCloudProducts();
-let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},syncedOpening:{},history:[]};
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},returned:{},syncedOpening:{},history:[]};
 state.syncedOpening=state.syncedOpening||{};
+state.returned=state.returned||{};
 state.syncedSales=state.syncedSales||{};
 const qty=(obj,code)=>Number(obj[code]||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
@@ -147,7 +148,7 @@ function productRows(target,query,kind){
   let right="",sub=p.code+" · "+p.pack;
   if(kind==="issue") right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Qty" data-issue="${p.code}" value="${qty(state.opening,p.code)||""}">`;
   if(kind==="sale") {sub+=` · Available: ${available(p)}`;right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Sold" data-sale="${p.code}" value="${qty(state.sales,p.code)||""}">`;}
-  if(kind==="closing") right=`<input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Physical" data-close="${p.code}" value="${state.closing[p.code]??""}">`;
+  if(kind==="closing") right=`<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end"><input aria-label="Physical remaining ${p.name}" class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Physical" data-close="${p.code}" value="${state.closing[p.code]??""}"><input aria-label="Returned to warehouse ${p.name}" class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Returned" data-return="${p.code}" value="${state.returned?.[p.code]??""}"></div>`;
   return `<div class="product"><div><strong>${p.name}</strong><small>${sub}</small></div>${right}</div>`;
  }).join("");
 }
@@ -198,19 +199,36 @@ $("saveSales").onclick=async()=>{
 };
 $("saveClosing").onclick=async()=>{
  capture("[data-close]",state.closing);
- state.unloaded={};
- PRODUCTS.forEach(p=>{const expected=available(p);const physical=qty(state.closing,p.code);state.unloaded[p.code]=Math.max(0,expected-physical)});
+ capture("[data-return]",state.returned);
  if(!cloudClient||!cloudProfile){alert("Please sign in before saving closing stock.");return}
- const closingChanges=PRODUCTS.map(p=>({p,delta:qty(state.closing,p.code)-available(p)})).filter(x=>x.delta!==0);
- const btn=$("saveClosing");btn.disabled=true;btn.textContent="Syncing…";
+ const rows=PRODUCTS.map(p=>{
+  const expected=available(p),physical=qty(state.closing,p.code),returned=qty(state.returned,p.code);
+  return {p,expected,physical,returned,variance:expected-physical-returned};
+ });
+ if(rows.some(x=>x.physical<0||x.returned<0||x.physical+x.returned>x.expected)){
+  alert("Physical + Returned quantity cannot be greater than expected stock. Please check entries.");return;
+ }
+ const btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving closing…";
  try{
-  if(closingChanges.length){
-   const rows=closingChanges.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:x.delta<0?"unloaded":"adjustment",quantity:Math.abs(x.delta),notes:x.delta<0?"Stock returned/unloaded at evening closing":"Evening stock adjustment"}));
-   const {error}=await cloudClient.from("stock_movements").insert(rows);
-   if(error)throw error;
+  const cloudRows=rows.map(x=>({
+   organization_id:cloudProfile.organization_id,salesman_id:cloudProfile.id,product_id:x.p.id,
+   expected_quantity:x.expected,physical_quantity:x.physical,returned_quantity:x.returned,
+   variance_quantity:x.variance,approval_status:x.variance===0?"approved":"pending",
+   notes:x.variance===0?"Closing reconciled":"Variance requires Admin review"
+  }));
+  const {error}=await cloudClient.from("stock_closings").insert(cloudRows);
+  if(error)throw error;
+  const varianceRows=rows.filter(x=>x.variance!==0);
+  state.history.push({date:new Date().toLocaleDateString(),label:varianceRows.length?"Closing saved — Admin approval pending":"Evening closing saved",total:total(state.closing)});
+  if(varianceRows.length){
+   save();
+   const detail=varianceRows.map(x=>x.p.name+": "+(x.variance>0?x.variance+" short":Math.abs(x.variance)+" excess")).join("\n");
+   alert("Closing Cloud mein save ho gayi, lekin variance hai. Carry Forward abhi update nahi hoga. Admin approval zaroori hai.\n\n"+detail);
+  }else{
+   state.carry={...state.closing};
+   state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
+   save();alert("Closing Cloud mein save ho gayi. Koi difference nahi. Physical stock next day carry forward ho gaya.");
   }
-  state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
- state.carry={...state.closing};state.opening={};state.sales={};state.closing={};state.syncedOpening={};state.syncedSales={};save();alert("Evening closing cloud mein save ho gayi. Physical stock next day carry forward ho gaya.");
  }catch(e){alert("Closing cloud save nahi hui: "+(e?.message||"Please try again."));}
  finally{btn.disabled=false;btn.textContent="Save evening closing"}
 };
