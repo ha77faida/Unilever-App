@@ -88,6 +88,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <footer>Unilever Van Stock • Cloud catalogue login enabled • Stock sync pending</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+let cloudProfile=null;
 let PRODUCTS=[
  {code:"UL001",name:"Surf Excel",pack:"Powder"},
  {code:"UL002",name:"Lux",pack:"Soap"},
@@ -107,11 +108,12 @@ async function loadCloudProducts(){
  cloudMessage("Checking account…");
  const {data:{user},error:userError}=await cloudClient.auth.getUser();
  if(userError||!user){cloudMessage("Not signed in. Local demo data remains on this device.");return}
- const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active").eq("id",user.id).maybeSingle();
+ const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active,organization_id").eq("id",user.id).maybeSingle();
  if(profileError||!profile||!profile.active){await cloudClient.auth.signOut();cloudMessage("Account is inactive or profile is not configured. Contact Admin.");return}
  const {data:products,error}=await cloudClient.from("products").select("product_code,name,category,pack_size,sale_price,active").eq("active",true).order("name");
  if(error){cloudMessage("Signed in, but product catalogue could not load: "+error.message);return}
- PRODUCTS=(products||[]).map(p=>({code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
+ cloudProfile={id:user.id,organization_id:profile.organization_id};
+ PRODUCTS=(products||[]).map(p=>({id:p.id,code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
  renderAll();
  cloudMessage("Signed in as "+(profile.full_name||profile.role)+". Loaded "+PRODUCTS.length+" active cloud products. Stock entries are still saved on this device only.");
 }
@@ -130,7 +132,8 @@ $("cloudSignIn").onclick=async()=>{
 };
 $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();cloudMessage("Signed out. Local demo data remains on this device.");};
 if(cloudClient)loadCloudProducts();
-let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},history:[]};
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},syncedOpening:{},history:[]};
+state.syncedOpening=state.syncedOpening||{};
 const qty=(obj,code)=>Number(obj[code]||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function total(obj){return PRODUCTS.reduce((s,p)=>s+qty(obj,p.code),0)}
@@ -158,7 +161,22 @@ function renderAll(){
 }
 ["productSearch","saleSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","saleList","closingList"][i],id,["issue","sale","closing"][i])));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");renderAll()}));
-$("saveIssue").onclick=()=>{capture("[data-issue]",state.opening);state.history.push({date:new Date().toLocaleDateString(),label:"Morning issue saved",total:total(state.opening)});save();alert("Morning issue saved.")};
+$("saveIssue").onclick=async()=>{
+ capture("[data-issue]",state.opening);
+ if(!cloudClient||!cloudProfile){alert("Please sign in to your cloud account before saving stock.");return}
+ const changes=PRODUCTS.map(p=>({p,delta:qty(state.opening,p.code)-qty(state.syncedOpening,p.code)})).filter(x=>x.delta!==0);
+ if(!changes.length){alert("No new stock changes to sync.");return}
+ const btn=$("saveIssue");btn.disabled=true;btn.textContent="Syncing…";
+ try{
+  const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"issue",quantity:x.delta,notes:"Morning van stock issue"}));
+  const {error}=await cloudClient.from("stock_movements").insert(rows);
+  if(error)throw error;
+  state.syncedOpening={...state.opening};
+  state.history.push({date:new Date().toLocaleDateString(),label:"Morning issue synced to cloud",total:total(state.opening)});
+  save();alert("Morning issue cloud database mein save ho gaya.");
+ }catch(e){alert("Cloud save nahi hua: "+(e?.message||"Please try again."));}
+ finally{btn.disabled=false;btn.textContent="Save morning issue"}
+};
 $("resetIssue").onclick=()=>{state.opening={};save()};
 $("saveSales").onclick=()=>{capture("[data-sale]",state.sales);state.history.push({date:new Date().toLocaleDateString(),label:"Sales saved",total:total(state.sales)});save();alert("Sales saved.")};
 $("saveClosing").onclick=()=>{
