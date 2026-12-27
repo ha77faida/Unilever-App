@@ -110,12 +110,12 @@ async function loadCloudProducts(){
  if(userError||!user){cloudMessage("Not signed in. Local demo data remains on this device.");return}
  const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active,organization_id").eq("id",user.id).maybeSingle();
  if(profileError||!profile||!profile.active){await cloudClient.auth.signOut();cloudMessage("Account is inactive or profile is not configured. Contact Admin.");return}
- const {data:products,error}=await cloudClient.from("products").select("product_code,name,category,pack_size,sale_price,active").eq("active",true).order("name");
+ const {data:products,error}=await cloudClient.from("products").select("id,product_code,name,category,pack_size,sale_price,active").eq("active",true).order("name");
  if(error){cloudMessage("Signed in, but product catalogue could not load: "+error.message);return}
  cloudProfile={id:user.id,organization_id:profile.organization_id};
  PRODUCTS=(products||[]).map(p=>({id:p.id,code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
  renderAll();
- cloudMessage("Signed in as "+(profile.full_name||profile.role)+". Loaded "+PRODUCTS.length+" active cloud products. Stock entries are still saved on this device only.");
+ cloudMessage("Signed in as "+(profile.full_name||profile.role)+". Loaded "+PRODUCTS.length+" active cloud products. Morning issue sync is available. Sales and closing are still device-only.");
 }
 $("cloudSignIn").onclick=async()=>{
  const button=$("cloudSignIn");
