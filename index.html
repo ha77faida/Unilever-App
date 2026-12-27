@@ -62,7 +62,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
 <label>Password</label><div class="password-field"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="password-toggle" data-password-target="cloudPassword" aria-label="Show password" title="Show password">👁</button></div>
-<label style="display:flex;align-items:center;gap:9px"><input id="rememberMe" type="checkbox" style="width:auto"> Remember me until midnight (Pakistan time)</label>
+<label style="display:flex;align-items:center;gap:9px"><input id="rememberMe" type="checkbox" style="width:auto" checked> Remember me until midnight (Pakistan time)</label>
 <button id="cloudSignIn" style="width:100%;margin-top:12px">Sign in</button>
 <p class="muted" id="cloudStatus" role="status">Please sign in to continue.</p>
 </section>
@@ -443,6 +443,7 @@ async function expireRememberedSession(){const expiry=Number(localStorage.getIte
 async function restoreSession(){if(!cloudClient)return;const expiry=Number(localStorage.getItem(REMEMBER_KEY)||0);if(!expiry||Date.now()>=expiry){await cloudClient.auth.signOut();localStorage.removeItem(REMEMBER_KEY);return;}await loadCloudProducts();}
 restoreSession().catch(e=>cloudMessage(e.message));
 setInterval(()=>expireRememberedSession().catch(()=>{}),30000);
+setInterval(()=>{if(navigator.onLine&&cloudProfile)syncOfflineQueue();},45000);
 let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},returned:{},syncedOpening:{},history:[]};
 state.syncedOpening=state.syncedOpening||{};
 state.returned=state.returned||{};
