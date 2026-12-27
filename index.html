@@ -178,6 +178,18 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
 const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const REMEMBER_KEY="unileverRememberUntil";
+const OFFLINE_DB_NAME="unilever-offline-v1",OFFLINE_PROFILE_KEY="unileverOfflineProfileV1",OFFLINE_PRODUCTS_KEY="unileverOfflineProductsV1",OFFLINE_CUSTOMERS_KEY="unileverOfflineCustomersV1";
+let offlineSyncBusy=false;
+function offlineDb(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){reject(new Error("IndexedDB offline storage is not supported by this browser."));return;}const r=indexedDB.open(OFFLINE_DB_NAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("events"))r.result.createObjectStore("events",{keyPath:"event_id"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function offlineEvents(){const db=await offlineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("events","readonly"),r=tx.objectStore("events").getAll();r.onsuccess=()=>resolve((r.result||[]).sort((a,b)=>a.created_at.localeCompare(b.created_at)));r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();});}
+async function storeOfflineEvent(ev,mergeOperation){const db=await offlineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("events","readwrite"),store=tx.objectStore("events");if(mergeOperation){const r=store.getAll();r.onsuccess=()=>{const old=(r.result||[]).find(x=>x.operation===mergeOperation);if(old){old.payload=ev.payload;old.updated_at=ev.updated_at;ev.event_id=old.event_id;store.put(old);}else store.add(ev);};r.onerror=()=>tx.abort();}else store.add(ev);tx.oncomplete=()=>{db.close();resolve(ev);};tx.onerror=()=>{db.close();reject(tx.error);};tx.onabort=()=>{db.close();reject(tx.error||new Error("Offline record could not be saved."));};});}
+async function deleteOfflineEvent(id){const db=await offlineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("events","readwrite");tx.objectStore("events").delete(id);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
+function paintSyncStatus(message,error=false){let el=document.getElementById("offlineSyncStatus");if(!el){el=document.createElement("div");el.id="offlineSyncStatus";el.style.cssText="margin:8px 14px;padding:9px 12px;border-radius:10px;font-size:12px;background:#fff5e7;color:#80520a";document.querySelector("header")?.insertAdjacentElement("afterend",el);}el.textContent=message;el.style.background=error?"#fff0ed":"#fff5e7";el.style.color=error?"#a83225":"#80520a";}
+async function queueAndSync(operation,payload,mergeOperation){const ev={event_id:crypto.randomUUID(),operation,payload,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};await storeOfflineEvent(ev,mergeOperation);paintSyncStatus("Saved on this phone · waiting for cloud sync");if(navigator.onLine&&cloudProfile)await syncOfflineQueue();const pending=await offlineEvents();return {synced:!pending.some(x=>x.event_id===ev.event_id),pending:pending.length,event_id:ev.event_id};}
+async function syncOfflineQueue(){if(offlineSyncBusy||!navigator.onLine||!cloudClient||!cloudProfile)return;offlineSyncBusy=true;try{const events=await offlineEvents();if(!events.length){paintSyncStatus("All records synced with cloud ✓");return;}paintSyncStatus("Uploading "+events.length+" saved record(s)…");let refreshStock=false;for(const ev of events){const {error}=await cloudClient.rpc("apply_offline_sync_event",{p_event_id:ev.event_id,p_operation:ev.operation,p_payload:ev.payload});if(error){paintSyncStatus("Sync pending ("+events.length+") · "+error.message,true);return;}await deleteOfflineEvent(ev.event_id);if(["invoice","stock_issue","closing"].includes(ev.operation))refreshStock=true;if(ev.operation==="stock_issue"&&ev.payload.state_after){state.syncedOpening={...ev.payload.state_after};save();}}paintSyncStatus("All saved records synced with cloud ✓");if(cloudProfile.role==="salesman"&&refreshStock)await loadVanStockFromCloud();if(cloudProfile.role==="salesman"&&document.getElementById("cash")?.classList.contains("active"))await loadCashManagement();}catch(e){paintSyncStatus("Offline records are safe; sync will retry · "+(e?.message||"Connection unavailable"),true);}finally{offlineSyncBusy=false;try{const n=(await offlineEvents()).length;if(n)paintSyncStatus(n+" record(s) waiting to sync");}catch(e){}}}
+window.addEventListener("online",()=>{if(cloudProfile)syncOfflineQueue();});
+window.addEventListener("offline",()=>paintSyncStatus("No internet · new entries will be stored on this phone"));
+
 function pakistanMidnightExpiry(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)-5*60*60*1000;}
 function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display=profile.role==="admin"?"none":"block";renderSettings();}
 function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const day=v.year+"-"+v.month+"-"+v.day;const next=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)).toISOString().slice(0,10);return {day,start:day+"T00:00:00+05:00",end:next+"T00:00:00+05:00"};}
@@ -190,8 +202,11 @@ async function loadLastDayUpload(){if(!cloudClient||!cloudProfile)return;$("last
 async function runDayEndUpload(){
  const btn=$("runDayUpload");btn.disabled=true;btn.textContent="Checking records…";$("dayUploadReceipt").innerHTML="";$("dayUploadStatus").textContent="Checking internet, local pending entries and cloud records…";
  try{
-  if(!navigator.onLine)throw new Error("Internet connection is off. Connect to internet and try again.");
   if(!cloudClient||!cloudProfile)throw new Error("Please sign in again before day-end upload.");
+  if(navigator.onLine)await syncOfflineQueue();
+  const pendingOffline=await offlineEvents();
+  if(pendingOffline.length)throw new Error(pendingOffline.length+" saved record(s) are still waiting to sync. Final day-end verification will stay pending.");
+  if(!navigator.onLine)throw new Error("Internet is required for final cloud verification. Your entries remain safely stored on this phone.");
   capture("[data-issue]",state.opening);capture("[data-close]",state.closing);capture("[data-return]",state.returned);save();
   const pendingIssue=PRODUCTS.some(p=>qty(state.opening,p.code)!==qty(state.syncedOpening,p.code));
   const pendingClosing=Object.keys(state.closing||{}).length>0||Object.keys(state.returned||{}).length>0;
@@ -231,20 +246,27 @@ function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=me
 function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";$("noticeBody").textContent=message;el.style.display="flex";$("noticeClose")?.focus();}
 function closeNotice(){const el=$("actionNotice");if(el)el.style.display="none";}
 async function loadCloudProducts(){
- if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
+ if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return;}
+ if(!navigator.onLine){
+  const {data:{session}}=await cloudClient.auth.getSession();
+  const cached=JSON.parse(localStorage.getItem(OFFLINE_PROFILE_KEY)||"null"),products=JSON.parse(localStorage.getItem(OFFLINE_PRODUCTS_KEY)||"null"),customers=JSON.parse(localStorage.getItem(OFFLINE_CUSTOMERS_KEY)||"[]");
+  if(!session?.user||!cached||cached.id!==session.user.id||!Array.isArray(products)){cloudMessage("Offline access needs one successful online sign-in on this device first.");return;}
+  cloudProfile=cached;PRODUCTS=products;window.customerRows=customers;setSignedInUI(cached);
+  if(cached.role==="salesman")$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+customers.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");
+  renderInvoiceProducts();renderAll();paintSyncStatus("Offline mode · entries are saved on this phone");cloudMessage("Offline session restored. Cached products and customers are ready.");return;
+ }
  cloudMessage("Checking account…");
  const {data:{user},error:userError}=await cloudClient.auth.getUser();
- if(userError||!user){cloudMessage("Not signed in. Local demo data remains on this device.");return}
- const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active,organization_id").eq("id",user.id).maybeSingle();
- if(profileError||!profile||!profile.active){await cloudClient.auth.signOut();cloudMessage("Account is inactive or profile is not configured. Contact Admin.");return}
+ if(userError||!user){cloudMessage("Not signed in. Local demo data remains on this device.");return;}
+ const {data:profile,error:profileError}=await cloudClient.from("profiles").select("full_name,role,active,organization_id,van_id").eq("id",user.id).maybeSingle();
+ if(profileError||!profile||!profile.active){await cloudClient.auth.signOut();cloudMessage("Account is inactive or profile is not configured. Contact Admin.");return;}
  const {data:products,error}=await cloudClient.from("products").select("id,product_code,name,category,pack_size,sale_price,active").eq("active",true).order("name");
- if(error){cloudMessage("Signed in, but product catalogue could not load: "+error.message);return}
- cloudProfile={id:user.id,organization_id:profile.organization_id,role:profile.role,full_name:profile.full_name};setSignedInUI(profile);
- if(profile.role==="admin"){await loadAdminDashboard();}else{await loadCustomers();}
+ if(error){cloudMessage("Signed in, but product catalogue could not load: "+error.message);return;}
+ cloudProfile={id:user.id,organization_id:profile.organization_id,role:profile.role,full_name:profile.full_name,van_id:profile.van_id||null};
  PRODUCTS=(products||[]).map(p=>({id:p.id,code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
- if(profile.role!=="admin") await loadVanStockFromCloud();
- renderInvoiceProducts();renderAll();
- cloudMessage("Signed in successfully.");
+ localStorage.setItem(OFFLINE_PROFILE_KEY,JSON.stringify(cloudProfile));localStorage.setItem(OFFLINE_PRODUCTS_KEY,JSON.stringify(PRODUCTS));
+ setSignedInUI(profile);if(profile.role==="admin")await loadAdminDashboard();else await loadCustomers();
+ if(profile.role!=="admin")await loadVanStockFromCloud();renderInvoiceProducts();renderAll();cloudMessage("Signed in successfully.");paintSyncStatus("Online · checking saved offline records…");await syncOfflineQueue();
 }
 $("cloudSignIn").onclick=async()=>{
  const button=$("cloudSignIn");
@@ -261,7 +283,7 @@ $("cloudSignIn").onclick=async()=>{
  finally{button.disabled=false}
 };
 $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOut();localStorage.removeItem(REMEMBER_KEY);cloudProfile=null;$("appShell").style.display="none";$("loginScreen").style.display="block";cloudMessage("Signed out. Please sign in again.");};
-async function loadCustomers(){const {data,error}=await cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name");if(error)throw error;window.customerRows=data||[];$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");}
+async function loadCustomers(){const {data,error}=await cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name");if(error)throw error;window.customerRows=data||[];localStorage.setItem(OFFLINE_CUSTOMERS_KEY,JSON.stringify(window.customerRows));$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function loadAdminDashboard(){
  const [cu,iv,us,sm,cl,li]=await Promise.all([
@@ -322,6 +344,17 @@ async function loadAdminDashboard(){
 async function loadCashManagement(){
  if(!cloudClient||!cloudProfile||cloudProfile.role!=="salesman")return;
  const {day,start,end}=pakistanDayRange();
+ if(!navigator.onLine){
+  const cached=JSON.parse(localStorage.getItem("unileverCashSnapshotV1")||"null")||{gross:0,expenses:0};
+  const queued=await offlineEvents().catch(()=>[]),localExpenses=queued.filter(x=>x.operation==="cash_expense"&&x.payload.expense_date===day);
+  const expTotal=Number(cached.expenses||0)+localExpenses.reduce((a,x)=>a+Number(x.payload.amount||0),0),gross=Number(cached.gross||0);
+  $("cashGross").textContent="Rs "+gross.toLocaleString();$("cashExpenses").textContent="Rs "+expTotal.toLocaleString();$("cashExpected").textContent="Rs "+(gross-expTotal).toLocaleString();
+  $("cashExpenseList").innerHTML=localExpenses.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.payload.category)+'</strong><small>'+escapeHtml(x.payload.notes||"Saved offline")+'</small></div><span class="pill">Rs '+Number(x.payload.amount).toLocaleString()+'</span></div>').join("")||"No new offline expenses.";
+  const pending=queued.find(x=>x.operation==="cash_collection"&&x.payload.business_date===day);
+  $("cashCollectionStatus").textContent=pending?"Cash handover saved offline; upload pending.":"Offline mode · showing last downloaded cash totals.";
+  if(pending){$("cashActualAmount").value=pending.payload.actual_cash;$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}
+  return;
+ }
  $("cashCollectionStatus").textContent="Loading…";
  const [pay,exp,col]=await Promise.all([
   cloudClient.from("payments").select("id,amount,payment_date,notes,payment_method").eq("salesman_id",cloudProfile.id).eq("payment_method","cash").gte("payment_date",start).lt("payment_date",end).order("payment_date",{ascending:false}),
@@ -332,6 +365,7 @@ async function loadCashManagement(){
  const gross=(pay.data||[]).reduce((s,x)=>s+Number(x.amount||0),0);
  const expenses=(exp.data||[]).reduce((s,x)=>s+Number(x.amount||0),0);
  const expected=gross-expenses;
+ localStorage.setItem("unileverCashSnapshotV1",JSON.stringify({day,gross,expenses,collection:col.data||null}));
  $("cashGross").textContent="Rs "+gross.toLocaleString();
  $("cashExpenses").textContent="Rs "+expenses.toLocaleString();
  $("cashExpected").textContent="Rs "+expected.toLocaleString();
@@ -351,29 +385,18 @@ async function saveCashExpense(){
  const amount=Number($("cashExpenseAmount").value||0),category=$("cashExpenseCategory").value.trim(),notes=$("cashExpenseNotes").value.trim();
  if(!amount||amount<=0||!category){showNotice("Enter a valid expense amount and category.","error");return;}
  const btn=$("saveCashExpense");btn.disabled=true;
- try{
-  const {day}=pakistanDayRange();
-  const {error}=await cloudClient.from("cash_expenses").insert({organization_id:cloudProfile.organization_id,salesman_id:cloudProfile.id,expense_date:day,amount,category,notes});
-  if(error)throw error;
-  $("cashExpenseAmount").value=$("cashExpenseCategory").value=$("cashExpenseNotes").value="";
-  await loadCashManagement();showNotice("Cash expense saved.");
- }catch(e){showNotice("Expense save failed: "+(e?.message||"Please try again."),"error");}
- finally{btn.disabled=false;}
+ try{const {day}=pakistanDayRange();const result=await queueAndSync("cash_expense",{id:crypto.randomUUID(),expense_date:day,amount,category,notes});$("cashExpenseAmount").value=$("cashExpenseCategory").value=$("cashExpenseNotes").value="";await loadCashManagement();showNotice(result.synced?"Cash expense saved and synced.":"Cash expense saved on this phone; upload will resume automatically.");}
+ catch(e){showNotice("Expense could not be saved locally: "+e.message,"error");}finally{btn.disabled=false;}
 }
+
 async function submitCashHandover(){
  const actual=Number($("cashActualAmount").value),receiver=$("cashReceivedBy").value.trim(),notes=$("cashHandoverNotes").value.trim();
- if(!Number.isFinite(actual)||actual<0){showNotice("Enter the actual cash handed over.","error");return;}
- if(!receiver){showNotice("Enter the name of the person receiving cash.","error");return;}
- const btn=$("submitCashCollection");btn.disabled=true;btn.textContent="Submitting…";
- try{
-  const {day}=pakistanDayRange();
-  const {data,error}=await cloudClient.rpc("submit_day_cash_collection",{p_business_date:day,p_actual_cash:actual,p_received_by:receiver,p_notes:notes});
-  if(error)throw error;
-  await loadCashManagement();
-  showNotice("Cash handover submitted.\nCash received: Rs "+Number(data.gross_cash).toLocaleString()+"\nExpenses: Rs "+Number(data.expenses).toLocaleString()+"\nExpected cash: Rs "+Number(data.expected_cash).toLocaleString()+"\nActual handed over: Rs "+Number(data.actual_cash).toLocaleString()+"\nDifference: Rs "+Number(data.difference).toLocaleString()+"\nAdmin confirmation is still pending.");
- }catch(e){showNotice("Cash handover failed: "+(e?.message||"Please try again."),"error");}
- finally{btn.disabled=false;btn.textContent="Submit cash handover";}
+ if(!Number.isFinite(actual)||actual<0){showNotice("Enter the actual cash handed over.","error");return;}if(!receiver){showNotice("Enter the name of the person receiving cash.","error");return;}
+ const btn=$("submitCashCollection");btn.disabled=true;btn.textContent="Saving…";
+ try{const {day}=pakistanDayRange();const result=await queueAndSync("cash_collection",{business_date:day,actual_cash:actual,received_by:receiver,notes},"cash_collection");await loadCashManagement();showNotice(result.synced?"Cash handover submitted. Admin confirmation is pending.":"Cash handover saved securely on this phone; it will upload when internet returns.");}
+ catch(e){showNotice("Cash handover could not be saved locally: "+e.message,"error");}finally{btn.disabled=false;btn.textContent="Submit cash handover";}
 }
+
 async function loadAdminCashCollections(){
  if(!cloudClient||!cloudProfile||cloudProfile.role!=="admin"||!$("adminCashCollectionList"))return;
  const {data,error}=await cloudClient.from("cash_collections").select("id,business_date,gross_cash,expenses,expected_cash,actual_cash,difference,status,submitted_at,received_by,profiles(full_name,van_id)").order("business_date",{ascending:false}).limit(40);
@@ -396,8 +419,23 @@ function renderInvoiceProducts(){const q=$("invoiceSearch").value.trim().toLower
 $("invoiceSearch").addEventListener("input",renderInvoiceProducts);
 $("invoiceCustomer").addEventListener("change",loadCustomerLedger);
 async function loadCustomerLedger(){const id=$("invoiceCustomer").value;if(!id){$("customerLedger").textContent="Select a customer to view their account.";return;}const [iv,pay]=await Promise.all([cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding").eq("customer_id",id).order("invoice_date",{ascending:false}),cloudClient.from("payments").select("amount,payment_date,notes").eq("customer_id",id).order("payment_date",{ascending:false})]);if(iv.error||pay.error){$("customerLedger").textContent=(iv.error||pay.error).message;return;}const openingBalance=Number((window.customerRows||[]).find(x=>x.id===id)?.opening_balance||0);const totalDue=iv.data.reduce((s,x)=>s+Number(x.outstanding),0)+openingBalance;$("customerLedger").innerHTML='<strong>Total customer balance: Rs '+totalDue.toLocaleString()+'</strong><div class="muted">Invoice due: Rs '+(totalDue-openingBalance).toLocaleString()+' · Opening balance: Rs '+openingBalance.toLocaleString()+'</div>'+iv.data.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.invoice_no)+'</strong><small>'+new Date(x.invoice_date).toLocaleDateString()+'</small></div><span class="pill">Total '+Number(x.total).toLocaleString()+' · Due '+Number(x.outstanding).toLocaleString()+'</span></div>').join("")+'<h3>Payments</h3><div class="row"><input id="ledgerPaymentAmount" type="number" min="0.01" step="0.01" placeholder="New payment amount"><button id="ledgerAddPayment">Record payment</button></div>'+pay.data.map(x=>'<div class="product"><div><strong>Rs '+Number(x.amount).toLocaleString()+'</strong><small>'+new Date(x.payment_date).toLocaleDateString()+'</small></div></div>').join("");const payBtn=$("ledgerAddPayment");payBtn.onclick=async()=>{const amount=Number($("ledgerPaymentAmount").value||0);if(amount<=0){showNotice("Enter a payment amount greater than zero.","error");return;}const {error}=await cloudClient.rpc("record_customer_payment",{p_customer_id:id,p_amount:amount,p_payment_date:new Date().toISOString(),p_invoice_id:null,p_notes:"Customer account payment"});if(error){showNotice("Payment save failed: "+error.message,"error");return;}await loadCustomerLedger();showNotice("Customer payment recorded.");};}
-$("createCustomer").onclick=async()=>{const name=$("newCustomerName").value.trim();if(!name){showNotice("Customer name is required.","error");return;}const {data,error}=await cloudClient.from("customers").insert({organization_id:cloudProfile.organization_id,name,phone:$("newCustomerPhone").value.trim(),address:$("newCustomerAddress").value.trim(),active:true}).select("id").single();if(error){showNotice("Customer save failed: "+error.message,"error");return;}await loadCustomers();$("invoiceCustomer").value=data.id;$("newCustomerName").value=$("newCustomerPhone").value=$("newCustomerAddress").value="";await loadCustomerLedger();showNotice("Customer saved successfully.");};
-$("saveInvoice").onclick=async()=>{const customer=$("invoiceCustomer").value,items=invoiceItems(),total=updateInvoiceTotal(),received=Number($("invoiceReceived").value||0),stockIssues=updateInvoiceStockWarnings();if(!customer){showNotice("Please select a customer.","error");return;}if(!items.length){showNotice("Please add at least one product quantity.","error");return;}if(stockIssues.length){showNotice("Stock exceeded for these products:\\n"+stockIssues.map(x=>x.name+" — Required: "+x.entered+", Available: "+x.stock+", Excess: "+(x.entered-x.stock)).join("\\n"),"error");return;}if(received<0||received>total){showNotice("Received amount must be between zero and invoice total.","error");return;}const btn=$("saveInvoice");btn.disabled=true;try{const invoiceNo="INV-"+new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14)+"-"+crypto.randomUUID().slice(0,4).toUpperCase();const {data,error}=await cloudClient.rpc("create_sales_invoice",{p_customer_id:customer,p_invoice_no:invoiceNo,p_invoice_date:new Date().toISOString(),p_items:items,p_received:received});if(error)throw error;document.querySelectorAll("[data-invoice]").forEach(el=>el.value="");$("invoiceReceived").value="0";await loadVanStockFromCloud();renderInvoiceProducts();await loadCustomerLedger();if(cloudProfile.role==="admin")await loadAdminDashboard();showNotice("Invoice "+invoiceNo+" saved. Total Rs "+total.toLocaleString()+", received Rs "+received.toLocaleString()+", due Rs "+(total-received).toLocaleString()+".");}catch(e){const msg=e?.message||"Please try again.";if(msg.toLowerCase().includes("insufficient van stock")){try{await loadVanStockFromCloud();renderInvoiceProducts();}catch(refreshError){}}const serverProduct=msg.match(/Insufficient van stock for product ([0-9a-f-]+)/i);const matched=serverProduct?PRODUCTS.find(p=>p.id===serverProduct[1]):null;showNotice(matched?"Stock exceeded for "+matched.name+".\n"+msg:msg,"error");}finally{btn.disabled=false;}};
+$("createCustomer").onclick=async()=>{const name=$("newCustomerName").value.trim();if(!name){showNotice("Customer name is required.","error");return;}if(!cloudProfile){showNotice("Sign in first to save customer details.","error");return;}const id=crypto.randomUUID(),phone=$("newCustomerPhone").value.trim(),address=$("newCustomerAddress").value.trim();try{const result=await queueAndSync("customer",{id,name,phone,address,opening_balance:0});window.customerRows=[...(window.customerRows||[]),{id,name,phone,address,opening_balance:0}];localStorage.setItem(OFFLINE_CUSTOMERS_KEY,JSON.stringify(window.customerRows));$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");$("invoiceCustomer").value=id;$("newCustomerName").value=$("newCustomerPhone").value=$("newCustomerAddress").value="";showNotice(result.synced?"Customer saved and synced.":"Customer saved on this phone; upload will resume automatically.");}catch(e){showNotice("Customer could not be saved locally: "+e.message,"error");}};
+$("saveInvoice").onclick=async()=>{
+ const customer=$("invoiceCustomer").value,items=invoiceItems(),total=updateInvoiceTotal(),received=Number($("invoiceReceived").value||0),stockIssues=updateInvoiceStockWarnings();
+ if(!customer){showNotice("Please select a customer.","error");return;}if(!items.length){showNotice("Please add at least one product quantity.","error");return;}
+ if(stockIssues.length){showNotice("Stock exceeded for these products:\\n"+stockIssues.map(x=>x.name+" — Required: "+x.entered+", Available: "+x.stock+", Excess: "+(x.entered-x.stock)).join("\\n"),"error");return;}
+ if(received<0||received>total){showNotice("Received amount must be between zero and invoice total.","error");return;}
+ const btn=$("saveInvoice");btn.disabled=true;
+ try{
+  const invoiceNo="INV-"+new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14)+"-"+crypto.randomUUID().slice(0,4).toUpperCase();
+  const result=await queueAndSync("invoice",{customer_id:customer,invoice_no:invoiceNo,invoice_date:new Date().toISOString(),items,received});
+  for(const item of items){const p=PRODUCTS.find(x=>x.id===item.product_id);if(p)state.sales[p.code]=qty(state.sales,p.code)+Number(item.quantity);}
+  save();document.querySelectorAll("[data-invoice]").forEach(el=>el.value="");$("invoiceReceived").value="0";renderInvoiceProducts();
+  if(result.synced)await loadCustomerLedger();
+  showNotice((result.synced?"Invoice synced with cloud.":"Invoice safely saved on this phone; automatic upload is pending.")+"\\n"+invoiceNo+" · Total Rs "+total.toLocaleString()+", received Rs "+received.toLocaleString()+", due Rs "+(total-received).toLocaleString()+".");
+ }catch(e){showNotice("Invoice could not be saved locally: "+(e?.message||"Please try again."),"error");}
+ finally{btn.disabled=false;}
+};
 async function expireRememberedSession(){const expiry=Number(localStorage.getItem(REMEMBER_KEY)||0);if(expiry&&Date.now()>=expiry){await cloudClient.auth.signOut();localStorage.removeItem(REMEMBER_KEY);cloudProfile=null;$("appShell").style.display="none";$("loginScreen").style.display="block";cloudMessage("Your remembered session expired at Pakistan midnight. Please sign in again.");}}
 async function restoreSession(){if(!cloudClient)return;const expiry=Number(localStorage.getItem(REMEMBER_KEY)||0);if(!expiry||Date.now()>=expiry){await cloudClient.auth.signOut();localStorage.removeItem(REMEMBER_KEY);return;}await loadCloudProducts();}
 restoreSession().catch(e=>cloudMessage(e.message));
@@ -461,49 +499,27 @@ $("menuToggle").addEventListener("click",openDrawer);$("menuClose").addEventList
 
 $("saveIssue").onclick=async()=>{
  capture("[data-issue]",state.opening);
- if(!cloudClient||!cloudProfile){showNotice("Cloud save nahi hua. Pehle apne account mein sign in karein.","error");return}
+ if(!cloudProfile){showNotice("Please sign in first.","error");return;}
  const changes=PRODUCTS.map(p=>({p,delta:qty(state.opening,p.code)-qty(state.syncedOpening,p.code)})).filter(x=>x.delta!==0);
- if(!changes.length){showNotice("Koi nayi stock entry nahi mili.\nAap ki saved entries mein koi tabdeeli nahi hui.","info");return}
- const btn=$("saveIssue");btn.disabled=true;btn.textContent="Syncing…";
- try{
-  const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"issue",quantity:x.delta,notes:"Morning van stock issue"}));
-  const {error}=await cloudClient.from("stock_movements").insert(rows);
-  if(error)throw error;
-  state.syncedOpening={...state.opening};
-  state.history.push({date:new Date().toLocaleDateString(),label:"Morning issue synced to cloud",total:total(state.opening)});
-  save();showNotice("Morning Issue — SAVED\nProducts: "+changes.length+"\nTotal issued quantity: "+changes.reduce((s,x)=>s+x.delta,0)+" units\nCloud database mein entry save ho gayi.");
- }catch(e){showNotice("Morning Issue — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
- finally{btn.disabled=false;btn.textContent="Save morning issue"}
+ if(!changes.length){showNotice("No new stock issue changes to save.","info");return;}
+ const btn=$("saveIssue");btn.disabled=true;btn.textContent="Saving locally…";
+ try{const rows=changes.map(x=>({product_id:x.p.id,quantity:x.delta,movement_date:new Date().toISOString(),notes:"Morning van stock issue"}));const result=await queueAndSync("stock_issue",{rows,state_after:{...state.opening}},"stock_issue");state.history.push({date:new Date().toLocaleDateString(),label:result.synced?"Morning issue synced":"Morning issue saved offline",total:total(state.opening)});save();showNotice(result.synced?"Morning stock issue synced with cloud.":"Morning stock issue saved on this phone; upload is pending.");}
+ catch(e){showNotice("Stock issue could not be saved locally: "+e.message,"error");}finally{btn.disabled=false;btn.textContent="Save morning issue";}
 };
 $("resetIssue").onclick=()=>{state.opening={};save()};
 $("saveClosing").onclick=async()=>{
- capture("[data-close]",state.closing);
- capture("[data-return]",state.returned);
- if(!cloudClient||!cloudProfile){showNotice("Please sign in before saving closing stock.");return}
- const rows=PRODUCTS.map(p=>{
-  const expected=available(p),physical=qty(state.closing,p.code),returned=qty(state.returned,p.code);
-  return {p,expected,physical,returned,variance:expected-physical-returned};
- });
- if(rows.some(x=>x.physical<0||x.returned<0)){
-  showNotice("Quantity cannot be negative. Please check entries.");return;
- }
- const varianceRows=rows.filter(x=>x.variance!==0);
- const btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving closing…";
+ capture("[data-close]",state.closing);capture("[data-return]",state.returned);
+ if(!cloudProfile){showNotice("Please sign in before saving closing stock.","error");return;}
+ const rows=PRODUCTS.map(p=>{const expected=available(p),physical=qty(state.closing,p.code),returned=qty(state.returned,p.code);return {p,expected,physical,returned,variance:expected-physical-returned};});
+ if(rows.some(x=>x.physical<0||x.returned<0)){showNotice("Quantity cannot be negative. Please check entries.");return;}
+ const varianceRows=rows.filter(x=>x.variance!==0),day=pakistanDayRange().day,btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving locally…";
  try{
-  const cloudRows=rows.map(x=>({
-   organization_id:cloudProfile.organization_id,salesman_id:cloudProfile.id,product_id:x.p.id,
-   expected_quantity:x.expected,physical_quantity:x.physical,returned_quantity:x.returned,
-   variance_quantity:x.variance,approval_status:x.variance===0?"approved":"pending",
-   notes:x.variance===0?"Closing reconciled":"Variance requires Admin review"
-  }));
-  const {error}=await cloudClient.from("stock_closings").insert(cloudRows);
-  if(error)throw error;
-  state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
-  state.carry={...state.closing};
-  state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
-  save();showNotice("Evening Closing — SAVED\nProducts checked: "+rows.length+"\nPhysical stock next day carry forward ho gaya.\n"+(varianceRows.length?varianceRows.length+" variance entries Admin approval ke liye pending hain.":"All quantities reconciled.")+"\\nCloud database mein save ho gaya.");
- }catch(e){showNotice("Evening Closing — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
- finally{btn.disabled=false;btn.textContent="Save evening closing"}
+  const payloadRows=rows.map(x=>({product_id:x.p.id,closing_date:day,expected_quantity:x.expected,physical_quantity:x.physical,returned_quantity:x.returned,variance_quantity:x.variance,approval_status:x.variance===0?"approved":"pending",notes:x.variance===0?"Closing reconciled":"Variance requires Admin review"}));
+  const result=await queueAndSync("closing",{rows:payloadRows});
+  state.history.push({date:new Date().toLocaleDateString(),label:result.synced?"Evening closing synced":"Evening closing saved offline",total:total(state.closing)});
+  state.carry={...state.closing};state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};save();
+  showNotice((result.synced?"Evening closing synced with cloud.":"Evening closing saved on this phone; upload is pending.")+"\\nProducts checked: "+rows.length+"\\n"+(varianceRows.length?varianceRows.length+" variance entries await Admin review.":"All quantities reconciled.")+" Next day carry-forward is ready.");
+ }catch(e){showNotice("Closing could not be saved locally: "+e.message,"error");}finally{btn.disabled=false;btn.textContent="Save evening closing";}
 };
 $("exportCsv").onclick=()=>{
  const rows=[["Date","Activity","Units"],...state.history.map(h=>[h.date,h.label,h.total])];
