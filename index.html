@@ -37,11 +37,27 @@ button.danger{background:#fff0ed;color:#b33c2d}
 #loginScreen{max-width:620px;margin:18px auto;padding:18px}
 @media(max-width:650px){#loginScreen{margin:14px}}
 @media(min-width:600px){main{padding-top:20px}}
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 10px 17px;min-height:54px;border-radius:0 0 15px 15px}
+.app-header h1{font-size:18px;margin:0;font-weight:750}
+.menu-toggle{flex:0 0 44px;width:44px;height:40px;padding:0;background:#ffffff20;color:white;font-size:27px;line-height:1;border:1px solid #ffffff45}
+.drawer-backdrop{display:none;position:fixed;inset:0;z-index:900;background:#10251b88}
+.drawer-backdrop.open{display:block}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:min(82vw,310px);background:white;padding:18px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 35px #0002;overflow:auto}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.drawer-head strong{font-size:17px}
+.drawer button.drawer-link{display:flex;width:100%;justify-content:flex-start;text-align:left;margin:5px 0;background:#f2f6f3;color:#20372a;font-weight:650}
+.drawer button.drawer-link.active{background:#e2f2e9;color:var(--green)}
+.sync-ok{background:#e9f7ee;border:1px solid #9dd6b0;color:#145c32;border-radius:15px;padding:15px}
+.sync-warn{background:#fff5e7;border:1px solid #f0cf93;color:#80520a;border-radius:15px;padding:14px}
+.sync-counts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.sync-counts>div{background:#ffffffb8;border-radius:10px;padding:10px}
+.sync-counts strong{display:block;font-size:20px}
+
 </style>
 </head>
 <body>
-<header><small>UNILEVER FIELD SALES</small><h1>Unilever Sales App</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
-<div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
+<header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
+<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
@@ -105,6 +121,11 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div></details>
 </section>
 
+<section id="dayUpload" class="panel">
+<div class="card"><h2>Day-end upload & verification</h2><p class="muted">Upload verification tabhi complete hogi jab aaj ke tamam records cloud database mein mil jayen aur evening closing bhi save ho.</p><div id="dayUploadStatus" aria-live="polite" class="muted">Not verified yet.</div><button id="runDayUpload" style="width:100%;margin-top:14px">Upload & verify today's data</button><div id="dayUploadReceipt" style="margin-top:12px"></div></div>
+<div class="card"><h2>Last upload proof</h2><div id="lastUploadProof" class="muted">Loading…</div></div>
+</section>
+<section id="settings" class="panel"><div class="card"><h2>Settings</h2><p class="muted">Account and app session settings.</p><div id="settingsAccount" class="muted">Sign in to view account settings.</div><button id="settingsSignOut" class="secondary" style="width:100%;margin-top:12px">Sign out</button></div></section>
 <section id="history" class="panel">
 <div class="card"><h2>Today's activity & sales history</h2><p class="muted">Your complete record for today, with Pakistan date and time.</p><div id="todayHistorySummary" class="history-stat"></div><h3>Invoices & customers</h3><div id="todayInvoiceHistory" class="muted">Loading…</div><h3>Other actions</h3><div id="todayActionHistory" class="muted">Loading…</div><button class="secondary" id="refreshTodayHistory" style="width:100%;margin-top:12px">Refresh today's history</button><button class="secondary" id="exportCsv" style="width:100%;margin-top:8px">Export local stock CSV</button></div>
 </section>
@@ -129,9 +150,46 @@ const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const REMEMBER_KEY="unileverRememberUntil";
 function pakistanMidnightExpiry(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)-5*60*60*1000;}
-function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";}
+function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display=profile.role==="admin"?"none":"block";renderSettings();}
 function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const day=v.year+"-"+v.month+"-"+v.day;const next=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)).toISOString().slice(0,10);return {day,start:day+"T00:00:00+05:00",end:next+"T00:00:00+05:00"};}
 function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
+function closeDrawer(){const d=$("drawerBackdrop");if(d)d.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");}
+function openDrawer(){$("drawerBackdrop").classList.add("open");$("menuToggle").setAttribute("aria-expanded","true");}
+function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history"].includes(id))openSalesPanel(id);else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
+function renderSettings(){if(cloudProfile)$("settingsAccount").innerHTML="<strong>"+escapeHtml(cloudProfile.full_name||"User")+"</strong><div>"+escapeHtml(cloudProfile.role||"")+"</div><div>"+escapeHtml(cloudProfile.van_id||"No van assigned")+"</div>";}
+async function loadLastDayUpload(){if(!cloudClient||!cloudProfile)return;$("lastUploadProof").textContent="Loading…";const {data,error}=await cloudClient.from("day_upload_confirmations").select("business_date,uploaded_at,total_records,record_counts").eq("salesman_id",cloudProfile.id).order("business_date",{ascending:false}).limit(1).maybeSingle();if(error){$("lastUploadProof").textContent="Could not load upload proof: "+error.message;return;}if(!data){$("lastUploadProof").textContent="No completed day-end upload yet.";return;}const c=data.record_counts||{};$("lastUploadProof").innerHTML='<div class="sync-ok"><strong>✓ Upload verified</strong><div>'+escapeHtml(data.business_date)+' · '+escapeHtml(pakistanDateTime(data.uploaded_at))+'</div><div>Total records: '+Number(data.total_records||0)+'</div><div class="sync-counts">'+Object.entries(c).map(([k,v])=>'<div><span>'+escapeHtml(k.replaceAll("_"," "))+'</span><strong>'+Number(v)+'</strong></div>').join("")+'</div></div>';}
+async function runDayEndUpload(){
+ const btn=$("runDayUpload");btn.disabled=true;btn.textContent="Checking records…";$("dayUploadReceipt").innerHTML="";$("dayUploadStatus").textContent="Checking internet, local pending entries and cloud records…";
+ try{
+  if(!navigator.onLine)throw new Error("Internet connection is off. Connect to internet and try again.");
+  if(!cloudClient||!cloudProfile)throw new Error("Please sign in again before day-end upload.");
+  capture("[data-issue]",state.opening);capture("[data-close]",state.closing);capture("[data-return]",state.returned);save();
+  const pendingIssue=PRODUCTS.some(p=>qty(state.opening,p.code)!==qty(state.syncedOpening,p.code));
+  const pendingClosing=Object.keys(state.closing||{}).length>0||Object.keys(state.returned||{}).length>0;
+  if(pendingIssue||pendingClosing)throw new Error("Some local entries are not saved yet. Save the stock issue / evening closing first, then run upload verification.");
+  const {day,start,end}=pakistanDayRange();
+  const specs=[
+   ["invoices",()=>cloudClient.from("invoices").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end)],
+   ["payments",()=>cloudClient.from("payments").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("payment_date",start).lt("payment_date",end)],
+   ["stock_movements",()=>cloudClient.from("stock_movements").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("movement_date",start).lt("movement_date",end)],
+   ["stock_closings",()=>cloudClient.from("stock_closings").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).eq("closing_date",day)],
+   ["activity_logs",()=>cloudClient.from("sales_activity").select("id",{count:"exact",head:true}).eq("user_id",cloudProfile.id).gte("created_at",start).lt("created_at",end)]
+  ];
+  const results=await Promise.all(specs.map(async([name,run])=>{const r=await run();if(r.error)throw new Error(name+" verification failed: "+r.error.message);return [name,Number(r.count||0)];}));
+  const counts=Object.fromEntries(results);const closingCount=counts.stock_closings||0;
+  if(closingCount<PRODUCTS.length)throw new Error("Evening closing incomplete: "+closingCount+" of "+PRODUCTS.length+" product closing records are on the cloud. Save full evening closing first.");
+  const totalRecords=Object.values(counts).reduce((a,b)=>a+b,0);
+  const payload={organization_id:cloudProfile.organization_id,salesman_id:cloudProfile.id,business_date:day,record_counts:counts,total_records:totalRecords,verification_status:"verified",uploaded_at:new Date().toISOString()};
+  const {data,error}=await cloudClient.from("day_upload_confirmations").upsert(payload,{onConflict:"salesman_id,business_date"}).select("business_date,uploaded_at,total_records,record_counts").single();
+  if(error)throw error;
+  const when=pakistanDateTime(data.uploaded_at);
+  $("dayUploadStatus").innerHTML='<div class="sync-ok"><strong>✓ ALL DATA VERIFIED ON CLOUD</strong><div>'+escapeHtml(day)+' · Completed at '+escapeHtml(when)+'</div><div class="sync-counts">'+Object.entries(counts).map(([k,v])=>'<div><span>'+escapeHtml(k.replaceAll("_"," "))+'</span><strong>'+v+'</strong></div>').join("")+'</div><p><strong>Total records: '+totalRecords+'</strong></p></div>';
+  $("dayUploadReceipt").innerHTML='<div class="muted">Your day-end upload proof has been saved to your account.</div>';
+  await loadLastDayUpload();
+ }catch(e){$("dayUploadStatus").innerHTML='<div class="sync-warn"><strong>Upload not completed</strong><p>'+escapeHtml(e?.message||"Please try again.")+'</p>No green confirmation was issued.</div>';}
+ finally{btn.disabled=false;btn.textContent="Upload & verify today's data";}
+}
+
 async function loadTodayHistory(){if(!cloudClient||!cloudProfile)return;const {start,end,day}=pakistanDayRange();$("todayInvoiceHistory").textContent="Loading…";$("todayActionHistory").textContent="Loading…";const [iv,act]=await Promise.all([cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name),invoice_items(quantity,unit_price,line_total,products(name,product_code))").eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end).order("invoice_date",{ascending:false}),cloudClient.from("sales_activity").select("id,action_type,summary,created_at").eq("user_id",cloudProfile.id).gte("created_at",start).lt("created_at",end).neq("action_type","invoice").order("created_at",{ascending:false})]);if(iv.error){$("todayInvoiceHistory").textContent="Invoice history load failed: "+iv.error.message;return;}if(act.error){$("todayActionHistory").textContent="Activity history load failed: "+act.error.message;return;}const invoices=iv.data||[],activities=act.data||[];const totalSales=invoices.reduce((s,x)=>s+Number(x.total||0),0),received=invoices.reduce((s,x)=>s+Number(x.received||0),0);$("todayHistorySummary").innerHTML='<div><span class="muted">Invoices</span><strong>'+invoices.length+'</strong></div><div><span class="muted">Sales</span><strong>'+totalSales.toLocaleString()+'</strong></div><div><span class="muted">Received</span><strong>'+received.toLocaleString()+'</strong></div>';$("todayInvoiceHistory").innerHTML=invoices.length?invoices.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.invoice_date)+'</div><div class="history-title">'+escapeHtml(x.invoice_no)+' · '+escapeHtml(x.customers?.name||"Customer")+'</div><div class="history-sub">Total Rs '+Number(x.total).toLocaleString()+' · Received Rs '+Number(x.received).toLocaleString()+' · Due Rs '+Number(x.outstanding).toLocaleString()+'</div><div class="invoice-detail">'+(x.invoice_items||[]).map(it=>escapeHtml(it.products?.name||"Product")+' × '+Number(it.quantity)+' @ Rs '+Number(it.unit_price)).join('<br>')+'</div></div>').join(""):'No invoices created today ('+day+').';$("todayActionHistory").innerHTML=activities.length?activities.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.created_at)+'</div><div class="history-title">'+escapeHtml(({payment:"Payment received",customer:"Customer added",stock_issue:"Stock issue",stock_unloaded:"Stock returned",stock_adjustment:"Stock adjustment",closing:"Evening closing"}[x.action_type]||x.action_type.replaceAll("_"," ")))+'</div><div class="history-sub">'+escapeHtml(x.summary)+'</div></div>').join(""):'No other recorded actions today.';}
 function openSalesPanel(id){document.querySelectorAll("#salesmanHome .panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("#salesBottomNav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===id));if(id==="history")loadTodayHistory();renderAll();}
 function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
@@ -292,6 +350,8 @@ function renderAll(){
 }
 ["productSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","closingList"][i],id,["issue","closing"][i])));
 document.querySelectorAll("#salesBottomNav button").forEach(b=>b.addEventListener("click",()=>openSalesPanel(b.dataset.nav)));$("refreshTodayHistory").onclick=loadTodayHistory;
+$("menuToggle").addEventListener("click",openDrawer);$("menuClose").addEventListener("click",closeDrawer);$("drawerBackdrop").addEventListener("click",e=>{if(e.target===$("drawerBackdrop"))closeDrawer();});document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.addEventListener("click",()=>openMenuPanel(b.dataset.drawerNav)));$("runDayUpload").addEventListener("click",runDayEndUpload);$("settingsSignOut").addEventListener("click",()=>$("cloudSignOut").click());
+
 $("saveIssue").onclick=async()=>{
  capture("[data-issue]",state.opening);
  if(!cloudClient||!cloudProfile){showNotice("Cloud save nahi hua. Pehle apne account mein sign in karein.","error");return}
