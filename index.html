@@ -347,9 +347,12 @@ async function loadCashManagement(){
  if(!navigator.onLine){
   const cached=JSON.parse(localStorage.getItem("unileverCashSnapshotV1")||"null")||{gross:0,expenses:0};
   const queued=await offlineEvents().catch(()=>[]),localExpenses=queued.filter(x=>x.operation==="cash_expense"&&x.payload.expense_date===day);
-  const expTotal=Number(cached.expenses||0)+localExpenses.reduce((a,x)=>a+Number(x.payload.amount||0),0),gross=Number(cached.gross||0);
+  const pendingReceipts=queued.reduce((sum,x)=>sum+(x.operation==="payment"?Number(x.payload.amount||0):x.operation==="invoice"?Number(x.payload.received||0):0),0);
+  const expTotal=Number(cached.expenses||0)+localExpenses.reduce((a,x)=>a+Number(x.payload.amount||0),0),gross=Number(cached.gross||0)+pendingReceipts;
   $("cashGross").textContent="Rs "+gross.toLocaleString();$("cashExpenses").textContent="Rs "+expTotal.toLocaleString();$("cashExpected").textContent="Rs "+(gross-expTotal).toLocaleString();
-  $("cashExpenseList").innerHTML=localExpenses.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.payload.category)+'</strong><small>'+escapeHtml(x.payload.notes||"Saved offline")+'</small></div><span class="pill">Rs '+Number(x.payload.amount).toLocaleString()+'</span></div>').join("")||"No new offline expenses.";
+  const oldExpenses=(cached.items||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.category)+'</strong><small>'+escapeHtml(x.notes||"Previously synced")+'</small></div><span class="pill">Rs '+Number(x.amount).toLocaleString()+'</span></div>');
+  const newExpenses=localExpenses.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.payload.category)+'</strong><small>'+escapeHtml(x.payload.notes||"Saved offline")+'</small></div><span class="pill">Rs '+Number(x.payload.amount).toLocaleString()+'</span></div>');
+  $("cashExpenseList").innerHTML=[...oldExpenses,...newExpenses].join("")||"No expenses recorded.";
   const pending=queued.find(x=>x.operation==="cash_collection"&&x.payload.business_date===day);
   $("cashCollectionStatus").textContent=pending?"Cash handover saved offline; upload pending.":"Offline mode · showing last downloaded cash totals.";
   if(pending){$("cashActualAmount").value=pending.payload.actual_cash;$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}
@@ -365,7 +368,7 @@ async function loadCashManagement(){
  const gross=(pay.data||[]).reduce((s,x)=>s+Number(x.amount||0),0);
  const expenses=(exp.data||[]).reduce((s,x)=>s+Number(x.amount||0),0);
  const expected=gross-expenses;
- localStorage.setItem("unileverCashSnapshotV1",JSON.stringify({day,gross,expenses,collection:col.data||null}));
+ localStorage.setItem("unileverCashSnapshotV1",JSON.stringify({day,gross,expenses,items:exp.data||[],collection:col.data||null}));
  $("cashGross").textContent="Rs "+gross.toLocaleString();
  $("cashExpenses").textContent="Rs "+expenses.toLocaleString();
  $("cashExpected").textContent="Rs "+expected.toLocaleString();
