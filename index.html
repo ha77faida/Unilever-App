@@ -184,7 +184,7 @@ $("saveSales").onclick=async()=>{
  if(!cloudClient||!cloudProfile){alert("Please sign in before saving sales.");return}
  const changes=PRODUCTS.map(p=>({p,delta:qty(state.sales,p.code)-qty(state.syncedSales,p.code)})).filter(x=>x.delta!==0);
  if(!changes.length){alert("No new sales changes to sync.");return}
- for(const x of changes){if(x.delta<0){alert("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>available(x.p)){alert("Sale quantity exceeds available stock for "+x.p.name);return}}
+ for(const x of changes){if(x.delta<0){alert("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>(qty(state.carry,x.p.code)+qty(state.opening,x.p.code)-qty(state.syncedSales,x.p.code))){alert("Sale quantity exceeds available stock for "+x.p.name);return}}
  const btn=$("saveSales");btn.disabled=true;btn.textContent="Syncing…";
  try{
   const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"sale",quantity:x.delta,notes:"Van sale"}));
