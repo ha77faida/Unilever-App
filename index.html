@@ -57,6 +57,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div><div class="card"><h2>Recent invoices</h2><div id="adminInvoiceList" class="muted">Loading…</div></div>
 <div class="card"><h2>Sales Summary</h2><div class="row"><div><div class="muted">Total Sales</div><div class="stat" id="adminSalesTotal">0</div></div><div><div class="muted">Received</div><div class="stat" id="adminReceivedTotal">0</div></div></div><p class="muted" id="adminTodaySales">Today: Rs 0</p></div>
 <div class="card"><h2>Recent Stock Movements</h2><div id="adminStockList" class="muted">Loading…</div></div>
+<div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
 <div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
 </section>
@@ -164,14 +165,15 @@ $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOu
 async function loadCustomers(){const {data,error}=await cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name");if(error)throw error;window.customerRows=data||[];$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function loadAdminDashboard(){
- const [cu,iv,us,sm]=await Promise.all([
+ const [cu,iv,us,sm,cl]=await Promise.all([
   cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name"),
   cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name)").order("invoice_date",{ascending:false}),
   cloudClient.from("profiles").select("id,full_name,role,van_id,active").order("full_name"),
-  cloudClient.from("stock_movements").select("movement_type,quantity,movement_date,notes,products(name),profiles(full_name)").order("movement_date",{ascending:false}).limit(15)
+  cloudClient.from("stock_movements").select("movement_type,quantity,movement_date,notes,products(name),profiles(full_name)").order("movement_date",{ascending:false}).limit(15),
+  cloudClient.from("stock_closings").select("id,closing_date,expected_quantity,physical_quantity,returned_quantity,variance_quantity,approval_status,products(name),profiles(full_name)").eq("approval_status","pending").order("created_at",{ascending:false})
  ]);
- if(cu.error)throw cu.error;if(iv.error)throw iv.error;if(us.error)throw us.error;if(sm.error)throw sm.error;
- const customers=cu.data||[],invoices=iv.data||[],users=us.data||[],moves=sm.data||[];
+ if(cu.error)throw cu.error;if(iv.error)throw iv.error;if(us.error)throw us.error;if(sm.error)throw sm.error;if(cl.error)throw cl.error;
+ const customers=cu.data||[],invoices=iv.data||[],users=us.data||[],moves=sm.data||[],closings=cl.data||[];
  $("adminCustomerCount").textContent=customers.length;
  $("adminInvoiceCount").textContent=invoices.length;
  $("adminOutstanding").textContent=invoices.reduce((s,x)=>s+Number(x.outstanding||0),0).toLocaleString();
@@ -184,6 +186,8 @@ async function loadAdminDashboard(){
  $("adminReceivedTotal").textContent="Rs "+received.toLocaleString();
  $("adminTodaySales").textContent="Today's invoices: Rs "+todaySales.toLocaleString();
  $("adminStockList").innerHTML=moves.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.movement_type)+'</strong><small>'+escapeHtml(x.profiles?.full_name||"")+' · '+new Date(x.movement_date).toLocaleString()+'</small></div><span class="pill">'+Number(x.quantity).toLocaleString()+'</span></div>').join("")||"No stock movements yet.";
+ $("adminClosingList").innerHTML=closings.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.profiles?.full_name||"Salesman")+'</strong><small>Expected '+Number(x.expected_quantity)+' · Physical '+Number(x.physical_quantity)+' · Returned '+Number(x.returned_quantity)+' · Difference '+Number(x.variance_quantity)+'</small></div><button class="secondary" data-closing-approve="'+x.id+'">Approve</button></div>').join("")||"No pending closing variances.";
+ document.querySelectorAll("[data-closing-approve]").forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const {error}=await cloudClient.from("stock_closings").update({approval_status:"approved",notes:"Variance reviewed and approved by Admin"}).eq("id",btn.dataset.closingApprove);if(error){showNotice("Approval failed: "+error.message,"error");btn.disabled=false;return;}await loadAdminDashboard();showNotice("Closing variance approved.");});
  $("adminSalesmanList").innerHTML=users.filter(x=>x.role!=="admin").map(x=>'<div class="product"><div><strong>'+escapeHtml(x.full_name||"Salesman")+(x.active?' <span class="pill">Active</span>':' <span class="pill" style="background:#fff0ed;color:#a83225">Disabled</span>')+'</strong><small>'+escapeHtml(x.van_id||"No van assigned")+'</small></div><button class="secondary" data-user-toggle="'+x.id+'" data-active="'+(!x.active)+'">'+(x.active?"Disable":"Enable")+'</button></div>').join("")||"No salesman accounts have been added yet.";
  document.querySelectorAll("[data-user-toggle]").forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.userToggle,active=btn.dataset.active==="true";btn.disabled=true;
@@ -305,11 +309,6 @@ $("saveClosing").onclick=async()=>{
   showNotice("Quantity cannot be negative. Please check entries.");return;
  }
  const varianceRows=rows.filter(x=>x.variance!==0);
- if(varianceRows.length){
-  const detail=varianceRows.map(x=>x.p.name+": expected "+x.expected+", physical "+x.physical+", returned "+x.returned+", difference "+(x.variance>0?x.variance+" short":Math.abs(x.variance)+" excess")).join("\\n");
-  showNotice("Closing SAVE NAHI hui. Har product ka Physical + Returned stock expected stock ke barabar hona chahiye. Koi quantity khud se return nahi mani jayegi. Entries durust karein.\\n\\n"+detail);
-  return;
- }
  const btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving closing…";
  try{
   const cloudRows=rows.map(x=>({
@@ -323,7 +322,7 @@ $("saveClosing").onclick=async()=>{
   state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
   state.carry={...state.closing};
   state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
-  save();showNotice("Evening Closing — SAVED\nProducts checked: "+rows.length+"\nPhysical stock next day carry forward ho gaya.\nCalculation match hai aur cloud database mein save ho gaya.");
+  save();showNotice("Evening Closing — SAVED\nProducts checked: "+rows.length+"\nPhysical stock next day carry forward ho gaya.\n"+(varianceRows.length?varianceRows.length+" variance entries Admin approval ke liye pending hain.":"All quantities reconciled.")+"\\nCloud database mein save ho gaya.");
  }catch(e){showNotice("Evening Closing — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
  finally{btn.disabled=false;btn.textContent="Save evening closing"}
 };
