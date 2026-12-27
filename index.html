@@ -261,7 +261,7 @@ function renderAll(){
  if($("closingList"))productRows("closingList","closingSearch","closing");
  if($("historyList"))$("historyList").innerHTML=state.history.length?state.history.slice().reverse().map(h=>`<div class="product"><div><strong>${h.date}</strong><small>${h.label}</small></div><span class="pill">${h.total} units</span></div>`).join(""):'No records yet.';
 }
-["productSearch","saleSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","saleList","closingList"][i],id,["issue","sale","closing"][i])));
+["productSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","closingList"][i],id,["issue","closing"][i])));
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");renderAll()}));
 $("saveIssue").onclick=async()=>{
  capture("[data-issue]",state.opening);
@@ -280,23 +280,6 @@ $("saveIssue").onclick=async()=>{
  finally{btn.disabled=false;btn.textContent="Save morning issue"}
 };
 $("resetIssue").onclick=()=>{state.opening={};save()};
-$("saveSales").onclick=async()=>{
- capture("[data-sale]",state.sales);
- if(!cloudClient||!cloudProfile){showNotice("Please sign in before saving sales.");return}
- const changes=PRODUCTS.map(p=>({p,delta:qty(state.sales,p.code)-qty(state.syncedSales,p.code)})).filter(x=>x.delta!==0);
- if(!changes.length){showNotice("No new sales changes to sync.");return}
- for(const x of changes){if(x.delta<0){showNotice("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>(qty(state.carry,x.p.code)+qty(state.opening,x.p.code)-qty(state.syncedSales,x.p.code))){showNotice("Sale quantity exceeds available stock for "+x.p.name);return}}
- const btn=$("saveSales");btn.disabled=true;btn.textContent="Syncing…";
- try{
-  const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"sale",quantity:x.delta,notes:"Van sale"}));
-  const {error}=await cloudClient.from("stock_movements").insert(rows);
-  if(error)throw error;
-  state.syncedSales={...state.sales};
-  state.history.push({date:new Date().toLocaleDateString(),label:"Sales synced to cloud",total:changes.reduce((s,x)=>s+x.delta,0)});
-  save();showNotice("Sales — SAVED\nProducts updated: "+changes.length+"\nTotal sold quantity: "+changes.reduce((s,x)=>s+x.delta,0)+" units\nCloud database mein entry save ho gayi.");
- }catch(e){showNotice("Sales — SAVE FAILED\n"+(e?.message||"Please try again."),"error");}
- finally{btn.disabled=false;btn.textContent="Save sales"}
-};
 $("saveClosing").onclick=async()=>{
  capture("[data-close]",state.closing);
  capture("[data-return]",state.returned);
