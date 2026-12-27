@@ -1,4 +1,4 @@
-const CACHE = "unilever-van-stock-v5";
+const CACHE = "unilever-van-stock-v6";
 
 const FILES = [
   "./",
