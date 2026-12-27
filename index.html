@@ -37,7 +37,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 </style>
 </head>
 <body>
-<header><small>FIELD SALES • SAMPLE VERSION</small><h1>Unilever Van Stock</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
+<header><small>UNILEVER FIELD SALES</small><h1>Unilever Van Stock</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
 <main>
 <div class="card" id="cloudLogin">
 <h2>Cloud account sign in</h2>
@@ -74,7 +74,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <section id="closing" class="panel">
 <div class="card">
 <h2>Evening physical closing</h2>
-<p class="muted">Enter physical remaining and warehouse return separately. Return is never calculated automatically. Any difference is saved as pending Admin approval.</p>
+<p class="muted">Enter physical remaining and warehouse return separately. Return is never calculated automatically. Closing will save only when physical stock + explicitly returned stock exactly matches expected stock.</p>
 <div class="search"><input id="closingSearch" type="search" placeholder="Search products or codes…"></div>
 <div id="closingList"></div>
 <button id="saveClosing" style="width:100%;margin-top:14px">Save evening closing</button>
@@ -205,8 +205,14 @@ $("saveClosing").onclick=async()=>{
   const expected=available(p),physical=qty(state.closing,p.code),returned=qty(state.returned,p.code);
   return {p,expected,physical,returned,variance:expected-physical-returned};
  });
- if(rows.some(x=>x.physical<0||x.returned<0||x.physical+x.returned>x.expected)){
-  alert("Physical + Returned quantity cannot be greater than expected stock. Please check entries.");return;
+ if(rows.some(x=>x.physical<0||x.returned<0)){
+  alert("Quantity cannot be negative. Please check entries.");return;
+ }
+ const varianceRows=rows.filter(x=>x.variance!==0);
+ if(varianceRows.length){
+  const detail=varianceRows.map(x=>x.p.name+": expected "+x.expected+", physical "+x.physical+", returned "+x.returned+", difference "+(x.variance>0?x.variance+" short":Math.abs(x.variance)+" excess")).join("\\n");
+  alert("Closing SAVE NAHI hui. Har product ka Physical + Returned stock expected stock ke barabar hona chahiye. Koi quantity khud se return nahi mani jayegi. Entries durust karein.\\n\\n"+detail);
+  return;
  }
  const btn=$("saveClosing");btn.disabled=true;btn.textContent="Saving closing…";
  try{
@@ -218,17 +224,10 @@ $("saveClosing").onclick=async()=>{
   }));
   const {error}=await cloudClient.from("stock_closings").insert(cloudRows);
   if(error)throw error;
-  const varianceRows=rows.filter(x=>x.variance!==0);
-  state.history.push({date:new Date().toLocaleDateString(),label:varianceRows.length?"Closing saved — Admin approval pending":"Evening closing saved",total:total(state.closing)});
-  if(varianceRows.length){
-   save();
-   const detail=varianceRows.map(x=>x.p.name+": "+(x.variance>0?x.variance+" short":Math.abs(x.variance)+" excess")).join("\n");
-   alert("Closing Cloud mein save ho gayi, lekin variance hai. Carry Forward abhi update nahi hoga. Admin approval zaroori hai.\n\n"+detail);
-  }else{
-   state.carry={...state.closing};
-   state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
-   save();alert("Closing Cloud mein save ho gayi. Koi difference nahi. Physical stock next day carry forward ho gaya.");
-  }
+  state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
+  state.carry={...state.closing};
+  state.opening={};state.sales={};state.closing={};state.returned={};state.syncedOpening={};state.syncedSales={};
+  save();alert("Evening closing cloud mein save ho gayi. Calculation match hai, stock next day carry forward ho gaya.");
  }catch(e){alert("Closing cloud save nahi hui: "+(e?.message||"Please try again."));}
  finally{btn.disabled=false;btn.textContent="Save evening closing"}
 };
