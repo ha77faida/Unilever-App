@@ -66,7 +66,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <h2>Record sales</h2>
 <label>Product</label><div class="search"><input id="saleSearch" type="search" placeholder="Search product for sale…"></div>
 <div id="saleList"></div>
-<p class="muted">Sales quantities reduce available van stock. This sample stores data on this device only.</p>
+<p class="muted">Sales reduce van stock and sync to the cloud database.</p>
 <button id="saveSales">Save sales</button>
 </div>
 </section>
@@ -85,7 +85,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1p
 <div class="card"><h2>Stock history</h2><div id="historyList" class="muted">No records yet.</div><button class="secondary" id="exportCsv" style="width:100%;margin-top:12px">Export CSV</button></div>
 </section>
 </main>
-<footer>Unilever Van Stock • Cloud catalogue login enabled • Stock sync pending</footer>
+<footer>Unilever Van Stock • Cloud catalogue and stock sync enabled</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let cloudProfile=null;
@@ -134,6 +134,7 @@ $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOu
 if(cloudClient)loadCloudProducts();
 let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sales:{},closing:{},unloaded:{},syncedOpening:{},history:[]};
 state.syncedOpening=state.syncedOpening||{};
+state.syncedSales=state.syncedSales||{};
 const qty=(obj,code)=>Number(obj[code]||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function total(obj){return PRODUCTS.reduce((s,p)=>s+qty(obj,p.code),0)}
@@ -178,13 +179,40 @@ $("saveIssue").onclick=async()=>{
  finally{btn.disabled=false;btn.textContent="Save morning issue"}
 };
 $("resetIssue").onclick=()=>{state.opening={};save()};
-$("saveSales").onclick=()=>{capture("[data-sale]",state.sales);state.history.push({date:new Date().toLocaleDateString(),label:"Sales saved",total:total(state.sales)});save();alert("Sales saved.")};
-$("saveClosing").onclick=()=>{
+$("saveSales").onclick=async()=>{
+ capture("[data-sale]",state.sales);
+ if(!cloudClient||!cloudProfile){alert("Please sign in before saving sales.");return}
+ const changes=PRODUCTS.map(p=>({p,delta:qty(state.sales,p.code)-qty(state.syncedSales,p.code)})).filter(x=>x.delta!==0);
+ if(!changes.length){alert("No new sales changes to sync.");return}
+ for(const x of changes){if(x.delta<0){alert("Sales quantity cannot be reduced below the amount already synced. Please contact Admin to correct it.");return}if(x.delta>available(x.p)){alert("Sale quantity exceeds available stock for "+x.p.name);return}}
+ const btn=$("saveSales");btn.disabled=true;btn.textContent="Syncing…";
+ try{
+  const rows=changes.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:"sale",quantity:x.delta,notes:"Van sale"}));
+  const {error}=await cloudClient.from("stock_movements").insert(rows);
+  if(error)throw error;
+  state.syncedSales={...state.sales};
+  state.history.push({date:new Date().toLocaleDateString(),label:"Sales synced to cloud",total:changes.reduce((s,x)=>s+x.delta,0)});
+  save();alert("Sales cloud database mein save ho gayi hain.");
+ }catch(e){alert("Sales cloud save nahi hui: "+(e?.message||"Please try again."));}
+ finally{btn.disabled=false;btn.textContent="Save sales"}
+};
+$("saveClosing").onclick=async()=>{
  capture("[data-close]",state.closing);
  state.unloaded={};
  PRODUCTS.forEach(p=>{const expected=available(p);const physical=qty(state.closing,p.code);state.unloaded[p.code]=Math.max(0,expected-physical)});
- state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing saved",total:total(state.closing)});
- state.carry={...state.closing};state.opening={};state.sales={};state.closing={};save();alert("Closing saved. Physical closing carried forward as next opening stock.");
+ if(!cloudClient||!cloudProfile){alert("Please sign in before saving closing stock.");return}
+ const closingChanges=PRODUCTS.map(p=>({p,delta:qty(state.closing,p.code)-available(p)})).filter(x=>x.delta!==0);
+ const btn=$("saveClosing");btn.disabled=true;btn.textContent="Syncing…";
+ try{
+  if(closingChanges.length){
+   const rows=closingChanges.map(x=>({organization_id:cloudProfile.organization_id,product_id:x.p.id,salesman_id:cloudProfile.id,movement_type:x.delta<0?"unloaded":"adjustment",quantity:Math.abs(x.delta),notes:x.delta<0?"Stock returned/unloaded at evening closing":"Evening stock adjustment"}));
+   const {error}=await cloudClient.from("stock_movements").insert(rows);
+   if(error)throw error;
+  }
+  state.history.push({date:new Date().toLocaleDateString(),label:"Evening closing synced to cloud",total:total(state.closing)});
+ state.carry={...state.closing};state.opening={};state.sales={};state.closing={};state.syncedOpening={};state.syncedSales={};save();alert("Evening closing cloud mein save ho gayi. Physical stock next day carry forward ho gaya.");
+ }catch(e){alert("Closing cloud save nahi hui: "+(e?.message||"Please try again."));}
+ finally{btn.disabled=false;btn.textContent="Save evening closing"}
 };
 $("exportCsv").onclick=()=>{
  const rows=[["Date","Activity","Units"],...state.history.map(h=>[h.date,h.label,h.total])];
