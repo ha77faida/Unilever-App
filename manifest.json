@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Unilever Van Stock",
-  "short_name": "Unilever Stock",
-  "description": "Unilever field sales and van stock app",
+  "name": "Unilever Sales App",
+  "short_name": "Unilever App",
+  "description": "Unilever field sales, van stock and customer management app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
