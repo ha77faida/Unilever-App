@@ -20,6 +20,7 @@ main{max-width:620px;margin:auto;padding:14px 14px 90px}
 h2{font-size:17px;margin:0 0 12px}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
 input{width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px;font:inherit;background:white}
+.password-field{position:relative;width:100%}.password-field input{padding-right:52px}.password-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:42px;height:40px;padding:0;border-radius:9px;background:#edf3ef;color:#0b6b45;font-size:19px;line-height:1}.password-toggle:focus-visible{outline:2px solid #0b6b45;outline-offset:2px}
 button{border:0;border-radius:12px;padding:12px 15px;font:inherit;font-weight:700;background:var(--green);color:white}
 button.secondary{background:#edf3ef;color:var(--green)}
 button.danger{background:#fff0ed;color:#b33c2d}
@@ -44,7 +45,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
-<label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your password">
+<label>Password</label><div class="password-field"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="password-toggle" data-password-target="cloudPassword" aria-label="Show password" title="Show password">👁</button></div>
 <label style="display:flex;align-items:center;gap:9px"><input id="rememberMe" type="checkbox" style="width:auto"> Remember me until midnight (Pakistan time)</label>
 <button id="cloudSignIn" style="width:100%;margin-top:12px">Sign in</button>
 <p class="muted" id="cloudStatus" role="status">Please sign in to continue.</p>
@@ -64,7 +65,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="card"><h2>Create Salesman Account</h2><p class="muted">Create a separate login and assign a van.</p>
 <label>Full name</label><input id="newSalesmanName" placeholder="Salesman full name">
 <label>Email address</label><input id="newSalesmanEmail" type="email" placeholder="salesman@company.com">
-<label>Temporary password (minimum 10 characters)</label><input id="newSalesmanPassword" type="password" placeholder="Set a temporary password">
+<label>Temporary password (minimum 10 characters)</label><div class="password-field"><input id="newSalesmanPassword" type="password" placeholder="Set a temporary password"><button type="button" class="password-toggle" data-password-target="newSalesmanPassword" aria-label="Show password" title="Show password">👁</button></div>
 <label>Van ID / name (optional)</label><input id="newSalesmanVan" placeholder="Van 01">
 <button id="createSalesman" style="width:100%;margin-top:12px">Create Salesman Login</button>
 </div><div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
@@ -344,6 +345,17 @@ $("exportCsv").onclick=()=>{
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="unilever-stock-history.csv";a.click();URL.revokeObjectURL(a.href);
 };
+document.querySelectorAll(".password-toggle").forEach(toggle=>{
+ const field=$(toggle.dataset.passwordTarget);
+ if(!field)return;
+ toggle.addEventListener("click",()=>{
+  const reveal=field.type==="password";
+  field.type=reveal?"text":"password";
+  toggle.textContent=reveal?"🙈":"👁";
+  toggle.setAttribute("aria-label",reveal?"Hide password":"Show password");
+  toggle.title=reveal?"Hide password":"Show password";
+ });
+});
 renderAll();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
