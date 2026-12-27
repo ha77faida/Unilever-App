@@ -43,7 +43,7 @@ self.addEventListener("fetch", event => {
 
   // Keep the Supabase browser SDK available for offline session restoration and queued uploads.
   if (url.hostname === "cdn.jsdelivr.net" &&
-      url.pathname.includes("/npm/@supabase/supabase-js@2/")) {
+      url.pathname.includes("/npm/@supabase/supabase-js@2")) {
     event.respondWith(
       caches.open(CACHE).then(async cache => {
         const cached = await cache.match(event.request);
