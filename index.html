@@ -33,7 +33,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 .pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#eaf4ee;color:var(--green);white-space:nowrap}
 .muted{color:var(--muted);font-size:13px}.stat{font-size:25px;font-weight:750}
 .list-empty{padding:18px;text-align:center;color:var(--muted)}
-#actionNotice{display:none;position:fixed;inset:0;z-index:1000;background:#10251bb8;align-items:center;justify-content:center;padding:22px}#actionNotice .noticeBox{width:min(100%,430px);background:white;border-radius:18px;padding:18px;box-shadow:0 18px 55px #0004;color:var(--ink)}#actionNotice .noticeTitle{font-size:16px;font-weight:750;color:var(--green);margin:0 0 12px}#actionNotice .noticeBody{white-space:pre-wrap;line-height:1.5;font-size:14px;margin:0 0 18px}#actionNotice.error .noticeTitle{color:#a83225}#actionNotice .noticeClose{width:100%}footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
+#actionNotice{display:none;position:fixed;inset:0;z-index:1000;background:#10251bb8;align-items:center;justify-content:center;padding:22px}#actionNotice .noticeBox{width:min(100%,430px);background:white;border-radius:18px;padding:18px;box-shadow:0 18px 55px #0004;color:var(--ink)}#actionNotice .noticeTitle{font-size:16px;font-weight:750;color:var(--green);margin:0 0 12px}#actionNotice .noticeBody{white-space:pre-wrap;line-height:1.5;font-size:14px;margin:0 0 18px}#actionNotice.error .noticeTitle{color:#a83225}#actionNotice .noticeClose{width:100%}footer{display:none}.bottom-nav{position:fixed;z-index:50;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid var(--line);backdrop-filter:blur(12px)}.bottom-nav button{background:transparent;color:var(--muted);border-radius:12px;padding:7px 2px 5px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}.bottom-nav button .nav-icon{font-size:20px;line-height:1.1}.bottom-nav button.active{background:#e2f2e9;color:var(--green)}.accordion{padding:0;overflow:hidden}.accordion>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;cursor:pointer;font-weight:750}.accordion>summary::-webkit-details-marker{display:none}.accordion>summary:after{content:"⌄";font-size:20px;color:var(--green);transition:transform .18s}.accordion[open]>summary:after{transform:rotate(180deg)}.accordion>summary small{font-weight:500;color:var(--muted);margin-left:auto}.accordion-content{padding:0 15px 15px}.history-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.history-stat>div{background:#f4f8f5;border-radius:12px;padding:10px}.history-stat strong{display:block;font-size:19px}.history-entry{padding:11px 0;border-top:1px solid var(--line)}.history-entry:first-child{border-top:0}.history-time{color:var(--muted);font-size:12px}.history-title{font-weight:700}.history-sub{font-size:13px;color:var(--muted);margin-top:3px}.invoice-detail{margin:7px 0 0 10px;padding-left:10px;border-left:2px solid #dcebe1;font-size:13px;color:var(--muted)}
 #loginScreen{max-width:620px;margin:18px auto;padding:18px}
 @media(max-width:650px){#loginScreen{margin:14px}}
 @media(min-width:600px){main{padding-top:20px}}
@@ -71,53 +71,46 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div><div class="card"><h2>Salesman Management</h2><p class="muted">Existing company accounts: activate or temporarily disable access.</p><div id="adminSalesmanList" class="muted">Loading…</div></div>
 </section>
 <div id="salesmanHome">
-<div class="tabs" id="salesTabs">
-<button class="tab active" data-tab="invoice">New Invoice</button>
-<button class="tab" data-tab="issue">Stock Issue / Sales</button>
-<button class="tab" data-tab="closing">Evening Closing</button>
-<button class="tab" data-tab="history">History</button>
-</div>
+
 <section id="invoice" class="panel active">
-<div class="card"><h2>Customer</h2>
+<details class="card accordion"><summary><span>Customer</span><small>Choose / add customer</small></summary><div class="accordion-content">
 <label>Select existing customer</label><select id="invoiceCustomer" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Choose customer</option></select>
 <p class="muted">Or add a new customer</p>
 <label>Customer name</label><input id="newCustomerName" placeholder="Customer / shop name">
 <div class="row"><div><label>Phone</label><input id="newCustomerPhone" placeholder="Phone"></div><div><label>Address</label><input id="newCustomerAddress" placeholder="Area / address"></div></div>
 <button class="secondary" id="createCustomer" style="width:100%;margin-top:10px">Save new customer</button>
-</div>
-<div class="card"><h2>Invoice items</h2><div class="search"><input id="invoiceSearch" type="search" placeholder="Search product name or code"></div><div id="invoiceProductList"></div><div id="invoiceStockWarnings" class="muted" aria-live="polite"></div>
+</div></details>
+<details class="card accordion"><summary><span>Invoice items & products</span><small>Tap to add products</small></summary><div class="accordion-content"><div class="search"><input id="invoiceSearch" type="search" placeholder="Search product name or code"></div><div id="invoiceProductList"></div><div id="invoiceStockWarnings" class="muted" aria-live="polite"></div>
 <div class="row"><div><label>Received amount</label><input id="invoiceReceived" type="number" min="0" step="0.01" value="0"></div><div><label>Invoice total</label><div class="stat" id="invoiceTotal">0</div></div></div>
-<button id="saveInvoice" style="width:100%;margin-top:12px">Save invoice</button></div>
-<div class="card"><h2>Customer account / Ledger</h2><div id="customerLedger" class="muted">Select a customer to view their account.</div></div>
+<button id="saveInvoice" style="width:100%;margin-top:12px">Save invoice</button></div></details>
+<details class="card accordion"><summary><span>Customer account / Ledger</span><small>View balance & payments</small></summary><div class="accordion-content"><div id="customerLedger" class="muted">Select a customer to view their account.</div></div></details>
 </section>
 <section id="issue" class="panel">
-<div class="card">
-<h2>Today's opening stock</h2>
+<details class="card accordion"><summary><span>Today's opening stock</span><small>Enter stock issue</small></summary><div class="accordion-content">
 <div class="row"><div><div class="muted">Carry-forward</div><div class="stat" id="carryTotal">0</div></div><div><div class="muted">New issue</div><div class="stat" id="issueTotal">0</div></div></div>
 <p class="muted">Search a product by name or code, then enter the issued quantity.</p>
 <div class="search"><input id="productSearch" type="search" placeholder="Search products or product codes…" autocomplete="off"></div>
 <div id="productList"></div>
 <div class="row" style="margin-top:14px"><button id="saveIssue">Save morning issue</button><button class="secondary" id="resetIssue">Clear inputs</button></div>
-</div>
-<div class="card"><h2>Sales entry</h2><p class="muted">Sales are recorded only through New Invoice. Saving an invoice deducts its quantities from van stock automatically, preventing duplicate sales entries.</p></div>
+</div></details>
+<details class="card accordion"><summary><span>Sales entry information</span><small>How stock is deducted</small></summary><div class="accordion-content"><p class="muted">Sales are recorded only through New Invoice. Saving an invoice deducts its quantities from van stock automatically, preventing duplicate sales entries.</p></div></details>
 </section>
 
 <section id="closing" class="panel">
-<div class="card">
-<h2>Evening physical closing</h2>
+<details class="card accordion"><summary><span>Evening physical closing</span><small>Enter remaining / returned</small></summary><div class="accordion-content">
 <p class="muted">Enter physical remaining and warehouse return separately. Return is never calculated automatically. Closing will save only when physical stock + explicitly returned stock exactly matches expected stock.</p>
 <div class="search"><input id="closingSearch" type="search" placeholder="Search products or codes…"></div>
 <div id="closingList"></div>
 <button id="saveClosing" style="width:100%;margin-top:14px">Save evening closing</button>
-</div>
+</div></details>
 </section>
 
 <section id="history" class="panel">
-<div class="card"><h2>Stock history</h2><div id="historyList" class="muted">No records yet.</div><button class="secondary" id="exportCsv" style="width:100%;margin-top:12px">Export CSV</button></div>
+<div class="card"><h2>Today's activity & sales history</h2><p class="muted">Your complete record for today, with Pakistan date and time.</p><div id="todayHistorySummary" class="history-stat"></div><h3>Invoices & customers</h3><div id="todayInvoiceHistory" class="muted">Loading…</div><h3>Other actions</h3><div id="todayActionHistory" class="muted">Loading…</div><button class="secondary" id="refreshTodayHistory" style="width:100%;margin-top:12px">Refresh today's history</button><button class="secondary" id="exportCsv" style="width:100%;margin-top:8px">Export local stock CSV</button></div>
 </section>
 </div>
 </main>
-<footer>Unilever Sales App • Secure cloud invoices and stock management</footer>
+<nav class="bottom-nav" id="salesBottomNav" aria-label="Salesman navigation"><button type="button" class="active" data-nav="invoice"><span class="nav-icon">🧾</span>Invoice</button><button type="button" data-nav="issue"><span class="nav-icon">📦</span>Stock</button><button type="button" data-nav="closing"><span class="nav-icon">📋</span>Closing</button><button type="button" data-nav="history"><span class="nav-icon">🕘</span>History</button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 let cloudProfile=null;
@@ -136,7 +129,11 @@ const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const REMEMBER_KEY="unileverRememberUntil";
 function pakistanMidnightExpiry(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)-5*60*60*1000;}
-function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";}
+function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";}
+function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const day=v.year+"-"+v.month+"-"+v.day;const next=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)).toISOString().slice(0,10);return {day,start:day+"T00:00:00+05:00",end:next+"T00:00:00+05:00"};}
+function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
+async function loadTodayHistory(){if(!cloudClient||!cloudProfile)return;const {start,end,day}=pakistanDayRange();$("todayInvoiceHistory").textContent="Loading…";$("todayActionHistory").textContent="Loading…";const [iv,act]=await Promise.all([cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name),invoice_items(quantity,unit_price,line_total,products(name,product_code))").eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end).order("invoice_date",{ascending:false}),cloudClient.from("sales_activity").select("id,action_type,summary,created_at").eq("user_id",cloudProfile.id).gte("created_at",start).lt("created_at",end).neq("action_type","invoice").order("created_at",{ascending:false})]);if(iv.error){$("todayInvoiceHistory").textContent="Invoice history load failed: "+iv.error.message;return;}if(act.error){$("todayActionHistory").textContent="Activity history load failed: "+act.error.message;return;}const invoices=iv.data||[],activities=act.data||[];const totalSales=invoices.reduce((s,x)=>s+Number(x.total||0),0),received=invoices.reduce((s,x)=>s+Number(x.received||0),0);$("todayHistorySummary").innerHTML='<div><span class="muted">Invoices</span><strong>'+invoices.length+'</strong></div><div><span class="muted">Sales</span><strong>'+totalSales.toLocaleString()+'</strong></div><div><span class="muted">Received</span><strong>'+received.toLocaleString()+'</strong></div>';$("todayInvoiceHistory").innerHTML=invoices.length?invoices.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.invoice_date)+'</div><div class="history-title">'+escapeHtml(x.invoice_no)+' · '+escapeHtml(x.customers?.name||"Customer")+'</div><div class="history-sub">Total Rs '+Number(x.total).toLocaleString()+' · Received Rs '+Number(x.received).toLocaleString()+' · Due Rs '+Number(x.outstanding).toLocaleString()+'</div><div class="invoice-detail">'+(x.invoice_items||[]).map(it=>escapeHtml(it.products?.name||"Product")+' × '+Number(it.quantity)+' @ Rs '+Number(it.unit_price)).join('<br>')+'</div></div>').join(""):'No invoices created today ('+day+').';$("todayActionHistory").innerHTML=activities.length?activities.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.created_at)+'</div><div class="history-title">'+escapeHtml(({payment:"Payment received",customer:"Customer added",stock_issue:"Stock issue",stock_unloaded:"Stock returned",stock_adjustment:"Stock adjustment",closing:"Evening closing"}[x.action_type]||x.action_type.replaceAll("_"," ")))+'</div><div class="history-sub">'+escapeHtml(x.summary)+'</div></div>').join(""):'No other recorded actions today.';}
+function openSalesPanel(id){document.querySelectorAll("#salesmanHome .panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("#salesBottomNav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===id));if(id==="history")loadTodayHistory();renderAll();}
 function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
 function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";$("noticeBody").textContent=message;el.style.display="flex";$("noticeClose")?.focus();}
 function closeNotice(){const el=$("actionNotice");if(el)el.style.display="none";}
@@ -294,7 +291,7 @@ function renderAll(){
  if($("historyList"))$("historyList").innerHTML=state.history.length?state.history.slice().reverse().map(h=>`<div class="product"><div><strong>${h.date}</strong><small>${h.label}</small></div><span class="pill">${h.total} units</span></div>`).join(""):'No records yet.';
 }
 ["productSearch","closingSearch"].forEach((id,i)=>$(id).addEventListener("input",()=>productRows(["productList","closingList"][i],id,["issue","closing"][i])));
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active");renderAll()}));
+document.querySelectorAll("#salesBottomNav button").forEach(b=>b.addEventListener("click",()=>openSalesPanel(b.dataset.nav)));$("refreshTodayHistory").onclick=loadTodayHistory;
 $("saveIssue").onclick=async()=>{
  capture("[data-issue]",state.opening);
  if(!cloudClient||!cloudProfile){showNotice("Cloud save nahi hua. Pehle apne account mein sign in karein.","error");return}
