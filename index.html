@@ -32,13 +32,13 @@ button.danger{background:#fff0ed;color:#b33c2d}
 .pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#eaf4ee;color:var(--green);white-space:nowrap}
 .muted{color:var(--muted);font-size:13px}.stat{font-size:25px;font-weight:750}
 .list-empty{padding:18px;text-align:center;color:var(--muted)}
-#actionNotice{display:none;margin:12px 14px 0;padding:13px 14px;border:1px solid #b9ddc8;border-radius:13px;background:#eaf6ef;color:#145b38;white-space:pre-wrap;line-height:1.45;font-size:14px}#actionNotice.error{background:#fff1ee;border-color:#f0c2b8;color:#9b3024}#actionNotice.info{background:#eef4fb;border-color:#c9d9ee;color:#284f79}footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
+#actionNotice{display:none;position:fixed;inset:0;z-index:1000;background:#10251bb8;align-items:center;justify-content:center;padding:22px}#actionNotice .noticeBox{width:min(100%,430px);background:white;border-radius:18px;padding:18px;box-shadow:0 18px 55px #0004;color:var(--ink)}#actionNotice .noticeTitle{font-size:16px;font-weight:750;color:var(--green);margin:0 0 12px}#actionNotice .noticeBody{white-space:pre-wrap;line-height:1.5;font-size:14px;margin:0 0 18px}#actionNotice.error .noticeTitle{color:#a83225}#actionNotice .noticeClose{width:100%}footer{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);padding:10px;text-align:center;color:var(--muted);font-size:12px;backdrop-filter:blur(10px)}
 @media(min-width:600px){main{padding-top:20px}}
 </style>
 </head>
 <body>
 <header><small>UNILEVER FIELD SALES</small><h1>Unilever Sales App</h1><div class="muted" style="color:#d9eee2">Issue · Sales · Closing · Carry Forward</div></header>
-<div id="actionNotice" role="status" aria-live="polite"></div>
+<div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <main>
 <div class="card" id="cloudLogin">
 <h2>Cloud account sign in</h2>
@@ -104,7 +104,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_SLiC5jbArpfyAKCXKDJekw_7LxygoV_";
 const $=id=>document.getElementById(id);
 const cloudClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
-function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";el.textContent=message;el.style.display="block";el.scrollIntoView({behavior:"smooth",block:"nearest"});}
+function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";$("noticeBody").textContent=message;el.style.display="flex";$("noticeClose")?.focus();}\nfunction closeNotice(){const el=$("actionNotice");if(el)el.style.display="none";}
 async function loadCloudProducts(){
  if(!cloudClient){cloudMessage("Cloud library could not load. Check internet and reload.");return}
  cloudMessage("Checking account…");
