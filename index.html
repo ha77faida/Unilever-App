@@ -89,13 +89,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div id="productList"></div>
 <div class="row" style="margin-top:14px"><button id="saveIssue">Save morning issue</button><button class="secondary" id="resetIssue">Clear inputs</button></div>
 </div>
-<div class="card">
-<h2>Record sales</h2>
-<label>Product</label><div class="search"><input id="saleSearch" type="search" placeholder="Search product for sale…"></div>
-<div id="saleList"></div>
-<p class="muted">Sales reduce van stock and sync to the cloud database.</p>
-<button id="saveSales">Save sales</button>
-</div>
+<div class="card"><h2>Sales entry</h2><p class="muted">Sales are recorded only through New Invoice. Saving an invoice deducts its quantities from van stock automatically, preventing duplicate sales entries.</p></div>
 </section>
 
 <section id="closing" class="panel">
@@ -148,6 +142,7 @@ async function loadCloudProducts(){
  cloudProfile={id:user.id,organization_id:profile.organization_id,role:profile.role,full_name:profile.full_name};setSignedInUI(profile);
  if(profile.role==="admin"){await loadAdminDashboard();}else{await loadCustomers();}
  PRODUCTS=(products||[]).map(p=>({id:p.id,code:p.product_code||p.name,name:p.name,pack:[p.category,p.pack_size].filter(Boolean).join(" · "),price:Number(p.sale_price||0)}));
+ if(profile.role!=="admin") await loadVanStockFromCloud();
  renderInvoiceProducts();renderAll();
  cloudMessage("Signed in successfully.");
 }
@@ -213,6 +208,30 @@ let state=JSON.parse(localStorage.getItem(KEY)||"null")||{carry:{},opening:{},sa
 state.syncedOpening=state.syncedOpening||{};
 state.returned=state.returned||{};
 state.syncedSales=state.syncedSales||{};
+async function loadVanStockFromCloud(){
+ const [cl,mv]=await Promise.all([
+  cloudClient.from("stock_closings").select("product_id,physical_quantity,created_at").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}),
+  cloudClient.from("stock_movements").select("product_id,movement_type,quantity,movement_date").eq("salesman_id",cloudProfile.id).order("movement_date",{ascending:true})
+ ]);
+ if(cl.error)throw cl.error;if(mv.error)throw mv.error;
+ const latest={};for(const c of cl.data||[])if(!latest[c.product_id])latest[c.product_id]=c;
+ const carry={},opening={},sales={},syncedOpening={},syncedSales={};
+ for(const p of PRODUCTS){
+  const close=latest[p.id];const since=close?new Date(close.created_at).getTime():0;
+  if(close)carry[p.code]=Number(close.physical_quantity||0);
+  for(const m of mv.data||[]){
+   if(m.product_id!==p.id||new Date(m.movement_date).getTime()<=since)continue;
+   const n=Number(m.quantity||0);
+   if(m.movement_type==="issue")opening[p.code]=(opening[p.code]||0)+n;
+   else if(m.movement_type==="sale")sales[p.code]=(sales[p.code]||0)+n;
+   else if(m.movement_type==="unloaded")opening[p.code]=(opening[p.code]||0)-n;
+   else if(m.movement_type==="adjustment")opening[p.code]=(opening[p.code]||0)+n;
+  }
+ }
+ Object.assign(syncedOpening,opening);Object.assign(syncedSales,sales);
+ state.carry=carry;state.opening=opening;state.sales=sales;state.syncedOpening=syncedOpening;state.syncedSales=syncedSales;
+ state.closing={};state.returned={};save();
+}
 const qty=(obj,code)=>Number(obj[code]||0);
 function save(){localStorage.setItem(KEY,JSON.stringify(state));renderAll()}
 function total(obj){return PRODUCTS.reduce((s,p)=>s+qty(obj,p.code),0)}
