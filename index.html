@@ -56,6 +56,8 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="row"><div><div class="muted">Customers</div><div class="stat" id="adminCustomerCount">0</div></div><div><div class="muted">Invoices</div><div class="stat" id="adminInvoiceCount">0</div></div><div><div class="muted">Outstanding</div><div class="stat" id="adminOutstanding">0</div></div></div>
 </div><div class="card"><h2>Recent invoices</h2><div id="adminInvoiceList" class="muted">Loading…</div></div>
 <div class="card"><h2>Sales Summary</h2><div class="row"><div><div class="muted">Total Sales</div><div class="stat" id="adminSalesTotal">0</div></div><div><div class="muted">Received</div><div class="stat" id="adminReceivedTotal">0</div></div></div><p class="muted" id="adminTodaySales">Today: Rs 0</p></div>
+<div class="card"><h2>Product Sales Report</h2><div id="adminProductSales" class="muted">Loading…</div></div>
+<div class="card"><h2>Salesman Performance</h2><div id="adminSalesmanPerformance" class="muted">Loading…</div></div>
 <div class="card"><h2>Recent Stock Movements</h2><div id="adminStockList" class="muted">Loading…</div></div>
 <div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
@@ -171,15 +173,16 @@ $("cloudSignOut").onclick=async()=>{if(cloudClient)await cloudClient.auth.signOu
 async function loadCustomers(){const {data,error}=await cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name");if(error)throw error;window.customerRows=data||[];$("invoiceCustomer").innerHTML='<option value="">Choose customer</option>'+window.customerRows.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function loadAdminDashboard(){
- const [cu,iv,us,sm,cl]=await Promise.all([
+ const [cu,iv,us,sm,cl,li]=await Promise.all([
   cloudClient.from("customers").select("id,name,phone,address,opening_balance").eq("active",true).order("name"),
   cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name)").order("invoice_date",{ascending:false}),
   cloudClient.from("profiles").select("id,full_name,role,van_id,active").order("full_name"),
   cloudClient.from("stock_movements").select("movement_type,quantity,movement_date,notes,products(name),profiles(full_name)").order("movement_date",{ascending:false}).limit(15),
-  cloudClient.from("stock_closings").select("id,closing_date,expected_quantity,physical_quantity,returned_quantity,variance_quantity,approval_status,products(name),profiles(full_name)").eq("approval_status","pending").order("created_at",{ascending:false})
+  cloudClient.from("stock_closings").select("id,closing_date,expected_quantity,physical_quantity,returned_quantity,variance_quantity,approval_status,products(name),profiles(full_name)").eq("approval_status","pending").order("created_at",{ascending:false}),
+  cloudClient.from("invoice_items").select("quantity,line_total,products(name),invoices(salesman_id,profiles(full_name))")
  ]);
- if(cu.error)throw cu.error;if(iv.error)throw iv.error;if(us.error)throw us.error;if(sm.error)throw sm.error;if(cl.error)throw cl.error;
- const customers=cu.data||[],invoices=iv.data||[],users=us.data||[],moves=sm.data||[],closings=cl.data||[];
+ if(cu.error)throw cu.error;if(iv.error)throw iv.error;if(us.error)throw us.error;if(sm.error)throw sm.error;if(cl.error)throw cl.error;if(li.error)throw li.error;
+ const customers=cu.data||[],invoices=iv.data||[],users=us.data||[],moves=sm.data||[],closings=cl.data||[],lines=li.data||[];
  $("adminCustomerCount").textContent=customers.length;
  $("adminInvoiceCount").textContent=invoices.length;
  $("adminOutstanding").textContent=invoices.reduce((s,x)=>s+Number(x.outstanding||0),0).toLocaleString();
@@ -188,6 +191,13 @@ async function loadAdminDashboard(){
  const totalSales=invoices.reduce((s,x)=>s+Number(x.total||0),0),received=invoices.reduce((s,x)=>s+Number(x.received||0),0);
  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Karachi"});
  const todaySales=invoices.filter(x=>new Date(x.invoice_date).toLocaleDateString("en-CA",{timeZone:"Asia/Karachi"})===today).reduce((s,x)=>s+Number(x.total||0),0);
+ const productTotals={},salesmanTotals={};
+ lines.forEach(x=>{
+  const pn=x.products?.name||"Unknown product";if(!productTotals[pn])productTotals[pn]={qty:0,value:0};productTotals[pn].qty+=Number(x.quantity||0);productTotals[pn].value+=Number(x.line_total||0);
+  const sn=x.invoices?.profiles?.full_name||"Unassigned";if(!salesmanTotals[sn])salesmanTotals[sn]={qty:0,value:0};salesmanTotals[sn].qty+=Number(x.quantity||0);salesmanTotals[sn].value+=Number(x.line_total||0);
+ });
+ $("adminProductSales").innerHTML=Object.entries(productTotals).sort((a,b)=>b[1].qty-a[1].qty).slice(0,15).map(([n,v])=>'<div class="product"><div><strong>'+escapeHtml(n)+'</strong><small>'+v.qty+' units sold</small></div><span class="pill">Rs '+v.value.toLocaleString()+'</span></div>').join("")||"No product sales yet.";
+ $("adminSalesmanPerformance").innerHTML=Object.entries(salesmanTotals).sort((a,b)=>b[1].value-a[1].value).map(([n,v])=>'<div class="product"><div><strong>'+escapeHtml(n)+'</strong><small>'+v.qty+' units sold</small></div><span class="pill">Rs '+v.value.toLocaleString()+'</span></div>').join("")||"No salesman sales yet.";
  $("adminSalesTotal").textContent="Rs "+totalSales.toLocaleString();
  $("adminReceivedTotal").textContent="Rs "+received.toLocaleString();
  $("adminTodaySales").textContent="Today's invoices: Rs "+todaySales.toLocaleString();
