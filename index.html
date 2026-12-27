@@ -168,15 +168,18 @@ async function runDayEndUpload(){
   const pendingClosing=Object.keys(state.closing||{}).length>0||Object.keys(state.returned||{}).length>0;
   if(pendingIssue||pendingClosing)throw new Error("Some local entries are not saved yet. Save the stock issue / evening closing first, then run upload verification.");
   const {day,start,end}=pakistanDayRange();
+  const invoiceRows=await cloudClient.from("invoices").select("id").eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end);
+  if(invoiceRows.error)throw new Error("invoices verification failed: "+invoiceRows.error.message);
+  const invoiceIds=(invoiceRows.data||[]).map(x=>x.id);
   const specs=[
-   ["invoices",()=>cloudClient.from("invoices").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end)],
    ["payments",()=>cloudClient.from("payments").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("payment_date",start).lt("payment_date",end)],
+   ["invoice_items",()=>invoiceIds.length?cloudClient.from("invoice_items").select("id",{count:"exact",head:true}).in("invoice_id",invoiceIds):Promise.resolve({count:0,error:null})],
    ["stock_movements",()=>cloudClient.from("stock_movements").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).gte("movement_date",start).lt("movement_date",end)],
    ["stock_closings",()=>cloudClient.from("stock_closings").select("id",{count:"exact",head:true}).eq("salesman_id",cloudProfile.id).eq("closing_date",day)],
    ["activity_logs",()=>cloudClient.from("sales_activity").select("id",{count:"exact",head:true}).eq("user_id",cloudProfile.id).gte("created_at",start).lt("created_at",end)]
   ];
   const results=await Promise.all(specs.map(async([name,run])=>{const r=await run();if(r.error)throw new Error(name+" verification failed: "+r.error.message);return [name,Number(r.count||0)];}));
-  const counts=Object.fromEntries(results);const closingCount=counts.stock_closings||0;
+  const counts={invoices:invoiceIds.length,...Object.fromEntries(results)};const closingCount=counts.stock_closings||0;
   if(closingCount<PRODUCTS.length)throw new Error("Evening closing incomplete: "+closingCount+" of "+PRODUCTS.length+" product closing records are on the cloud. Save full evening closing first.");
   const totalRecords=Object.values(counts).reduce((a,b)=>a+b,0);
   const payload={organization_id:cloudProfile.organization_id,salesman_id:cloudProfile.id,business_date:day,record_counts:counts,total_records:totalRecords,verification_status:"verified",uploaded_at:new Date().toISOString()};
