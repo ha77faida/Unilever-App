@@ -377,7 +377,7 @@ async function loadCashManagement(){
   $("cashExpenseList").innerHTML=[...oldExpenses,...newExpenses].join("")||"No expenses recorded.";
   const pending=queued.find(x=>x.operation==="cash_collection"&&x.payload.business_date===day);
   $("cashCollectionStatus").textContent=pending?"Cash handover saved offline; upload pending.":"Offline mode · showing last downloaded cash totals.";
-  if(pending){setCashDenominations(pending.payload.denomination_counts||{});$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}else{setCashDenominations({});}
+  if(pending){setCashDenominations(pending.payload.denomination_counts||{});$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}else if(sameCachedDay&&cached.collection){const c=cached.collection;setCashDenominations(c.denomination_counts||{});$("cashReceivedBy").value=c.received_by||"";$("cashHandoverNotes").value=c.salesman_notes||"";}else{setCashDenominations({});}
   return;
  }
  $("cashCollectionStatus").textContent="Loading…";
