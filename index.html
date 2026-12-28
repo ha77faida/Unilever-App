@@ -57,7 +57,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </head>
 <body>
 <header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
-<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
+<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
@@ -76,7 +76,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="card"><h2>Product Sales Report</h2><div id="adminProductSales" class="muted">Loading…</div></div>
 <div class="card"><h2>Salesman Performance</h2><div id="adminSalesmanPerformance" class="muted">Loading…</div></div>
 <div class="card"><h2>Recent Stock Movements</h2><div id="adminStockList" class="muted">Loading…</div></div>
-<div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div><div class="card"><h2>Salesman Cash Collections</h2><p class="muted">Review submitted handovers and confirm cash physically received.</p><div id="adminCashCollectionList" class="muted">Loading…</div></div>
+<div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div><div class="card"><h2>Salesman Cash Collections</h2><p class="muted">Review submitted handovers and confirm cash physically received.</p><div id="adminCashCollectionList" class="muted">Loading…</div></div><div class="card"><h2>Bank Accounts</h2><label>Bank name</label><input id="newBankName" placeholder="e.g. HBL"><label>Account title</label><input id="newBankTitle" placeholder="Account holder name"><label>Account number / IBAN</label><input id="newBankNumber" placeholder="Account number or IBAN"><label>Branch (optional)</label><input id="newBankBranch" placeholder="Branch name / city"><button id="addBankAccount" style="width:100%;margin-top:12px">Add bank account</button><div id="adminBankAccountList" class="muted" style="margin-top:12px">Loading bank accounts…</div></div><div class="card"><h2>Bank Deposit Verification</h2><div id="adminBankDepositList" class="muted">Loading deposits…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
 <div class="card"><h2>Create Salesman Account</h2><p class="muted">Create a separate login and assign a van.</p>
 <label>Full name</label><input id="newSalesmanName" placeholder="Salesman full name">
@@ -142,7 +142,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div>
 <div class="card">
 <h2>Day-end cash handover</h2>
-<label>Actual cash handed over (Rs)</label><input id="cashActualAmount" type="number" min="0" step="0.01" placeholder="Count physical cash">
+<h3>Note-wise cash count</h3><p class="muted">Enter the number of notes for each denomination. Total cash is calculated automatically.</p><div class="row"><div><label>Rs 5,000 notes</label><input class="cash-note-count" id="note5000" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div><div><label>Rs 1,000 notes</label><input class="cash-note-count" id="note1000" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div></div><div class="row"><div><label>Rs 500 notes</label><input class="cash-note-count" id="note500" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div><div><label>Rs 100 notes</label><input class="cash-note-count" id="note100" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div></div><div class="row"><div><label>Rs 50 notes</label><input class="cash-note-count" id="note50" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div><div><label>Rs 20 notes</label><input class="cash-note-count" id="note20" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div></div><label>Rs 10 notes</label><input class="cash-note-count" id="note10" type="number" min="0" step="1" inputmode="numeric" placeholder="0"><label>Total actual cash (Rs) — automatic</label><input id="cashActualAmount" type="number" min="0" step="0.01" readonly style="background:#f2f6f3;font-weight:750">
 <label>Cash received by (Admin / receiver)</label><input id="cashReceivedBy" placeholder="Receiver name">
 <label>Handover notes (optional)</label><input id="cashHandoverNotes" placeholder="Short note">
 <button id="submitCashCollection" style="width:100%;margin-top:12px">Submit cash handover</button>
@@ -150,6 +150,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div>
 </section>
 
+<section id="bank" class="panel"><div class="card"><h2>Bank Deposits</h2><p class="muted">Record cash deposited into the bank with account, date and deposit slip reference.</p><label>Bank account</label><select id="bankDepositAccount" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select bank account</option></select><label>Deposit date</label><input id="bankDepositDate" type="date"><label>Deposit amount (Rs)</label><input id="bankDepositAmount" type="number" min="0.01" step="0.01" placeholder="Amount deposited"><label>Deposit slip / reference number</label><input id="bankDepositSlip" placeholder="Slip or transaction reference"><label>Notes (optional)</label><input id="bankDepositNotes" placeholder="Any details"><button id="saveBankDeposit" style="width:100%;margin-top:12px">Save bank deposit</button></div><div class="card"><h2>Deposit history</h2><div id="bankDepositList" class="muted">Loading bank deposits…</div></div></section>
 <section id="dayUpload" class="panel">
 <div class="card"><h2>Day-end upload & verification</h2><p class="muted">Upload verification tabhi complete hogi jab aaj ke tamam records cloud database mein mil jayen aur evening closing bhi save ho.</p><div id="dayUploadStatus" aria-live="polite" class="muted">Not verified yet.</div><button id="runDayUpload" style="width:100%;margin-top:14px">Upload & verify today's data</button><div id="dayUploadReceipt" style="margin-top:12px"></div></div>
 <div class="card"><h2>Last upload proof</h2><div id="lastUploadProof" class="muted">Loading…</div></div>
@@ -196,7 +197,7 @@ function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZon
 function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
 function closeDrawer(){const d=$("drawerBackdrop");if(d)d.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");}
 function openDrawer(){$("drawerBackdrop").classList.add("open");$("menuToggle").setAttribute("aria-expanded","true");}
-function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash"].includes(id))openSalesPanel(id);else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
+function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash","bank"].includes(id))openSalesPanel(id);else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
 function renderSettings(){if(cloudProfile)$("settingsAccount").innerHTML="<strong>"+escapeHtml(cloudProfile.full_name||"User")+"</strong><div>"+escapeHtml(cloudProfile.role||"")+"</div><div>"+escapeHtml(cloudProfile.van_id||"No van assigned")+"</div>";}
 async function loadLastDayUpload(){if(!cloudClient||!cloudProfile)return;$("lastUploadProof").textContent="Loading…";const {data,error}=await cloudClient.from("day_upload_confirmations").select("business_date,uploaded_at,total_records,record_counts").eq("salesman_id",cloudProfile.id).order("business_date",{ascending:false}).limit(1).maybeSingle();if(error){$("lastUploadProof").textContent="Could not load upload proof: "+error.message;return;}if(!data){$("lastUploadProof").textContent="No completed day-end upload yet.";return;}const c=data.record_counts||{};$("lastUploadProof").innerHTML='<div class="sync-ok"><strong>✓ Upload verified</strong><div>'+escapeHtml(data.business_date)+' · '+escapeHtml(pakistanDateTime(data.uploaded_at))+'</div><div>Total records: '+Number(data.total_records||0)+'</div><div class="sync-counts">'+Object.entries(c).map(([k,v])=>'<div><span>'+escapeHtml(k.replaceAll("_"," "))+'</span><strong>'+Number(v)+'</strong></div>').join("")+'</div></div>';}
 async function runDayEndUpload(){
@@ -241,7 +242,7 @@ async function runDayEndUpload(){
 }
 
 async function loadTodayHistory(){if(!cloudClient||!cloudProfile)return;const {start,end,day}=pakistanDayRange();$("todayInvoiceHistory").textContent="Loading…";$("todayActionHistory").textContent="Loading…";const [iv,act]=await Promise.all([cloudClient.from("invoices").select("id,invoice_no,invoice_date,total,received,outstanding,customers(name),invoice_items(quantity,unit_price,line_total,products(name,product_code))").eq("salesman_id",cloudProfile.id).gte("invoice_date",start).lt("invoice_date",end).order("invoice_date",{ascending:false}),cloudClient.from("sales_activity").select("id,action_type,summary,created_at").eq("user_id",cloudProfile.id).gte("created_at",start).lt("created_at",end).neq("action_type","invoice").order("created_at",{ascending:false})]);if(iv.error){$("todayInvoiceHistory").textContent="Invoice history load failed: "+iv.error.message;return;}if(act.error){$("todayActionHistory").textContent="Activity history load failed: "+act.error.message;return;}const invoices=iv.data||[],activities=act.data||[];const totalSales=invoices.reduce((s,x)=>s+Number(x.total||0),0),received=invoices.reduce((s,x)=>s+Number(x.received||0),0);$("todayHistorySummary").innerHTML='<div><span class="muted">Invoices</span><strong>'+invoices.length+'</strong></div><div><span class="muted">Sales</span><strong>'+totalSales.toLocaleString()+'</strong></div><div><span class="muted">Received</span><strong>'+received.toLocaleString()+'</strong></div>';$("todayInvoiceHistory").innerHTML=invoices.length?invoices.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.invoice_date)+'</div><div class="history-title">'+escapeHtml(x.invoice_no)+' · '+escapeHtml(x.customers?.name||"Customer")+'</div><div class="history-sub">Total Rs '+Number(x.total).toLocaleString()+' · Received Rs '+Number(x.received).toLocaleString()+' · Due Rs '+Number(x.outstanding).toLocaleString()+'</div><div class="invoice-detail">'+(x.invoice_items||[]).map(it=>escapeHtml(it.products?.name||"Product")+' × '+Number(it.quantity)+' @ Rs '+Number(it.unit_price)).join('<br>')+'</div></div>').join(""):'No invoices created today ('+day+').';$("todayActionHistory").innerHTML=activities.length?activities.map(x=>'<div class="history-entry"><div class="history-time">'+pakistanDateTime(x.created_at)+'</div><div class="history-title">'+escapeHtml(({payment:"Payment received",customer:"Customer added",stock_issue:"Stock issue",stock_unloaded:"Stock returned",stock_adjustment:"Stock adjustment",closing:"Evening closing"}[x.action_type]||x.action_type.replaceAll("_"," ")))+'</div><div class="history-sub">'+escapeHtml(x.summary)+'</div></div>').join(""):'No other recorded actions today.';}
-function openSalesPanel(id){document.querySelectorAll("#salesmanHome .panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("#salesBottomNav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===id));if(id==="history")loadTodayHistory();if(id==="cash")loadCashManagement();renderAll();}
+function openSalesPanel(id){document.querySelectorAll("#salesmanHome .panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("#salesBottomNav button").forEach(x=>x.classList.toggle("active",x.dataset.nav===id));if(id==="history")loadTodayHistory();if(id==="cash")loadCashManagement();if(id==="bank")loadBankManagement();renderAll();}
 function cloudMessage(message){const el=$("cloudStatus");if(el)el.textContent=message}
 function showNotice(message,type="success"){const el=$("actionNotice");if(!el)return;el.className=type==="error"?"error":type==="info"?"info":"";$("noticeBody").textContent=message;el.style.display="flex";$("noticeClose")?.focus();}
 function closeNotice(){const el=$("actionNotice");if(el)el.style.display="none";}
@@ -348,8 +349,15 @@ async function loadAdminDashboard(){
   await loadAdminDashboard();showNotice(active?"Salesman account enabled.":"Salesman account disabled.");
  });
  loadAdminCashCollections();
+ loadAdminBanking();
 }
 
+const CASH_DENOMS=[5000,1000,500,100,50,20,10];
+function getCashDenominations(){const out={};for(const d of CASH_DENOMS){const el=$("note"+d),n=Number(el?.value||0);if(!Number.isInteger(n)||n<0)throw new Error("Note count must be a whole number and cannot be negative.");if(n)out[String(d)]=n;}return out;}
+function cashDenominationTotal(counts){return CASH_DENOMS.reduce((sum,d)=>sum+d*Number(counts?.[String(d)]||0),0);}
+function setCashDenominations(counts){for(const d of CASH_DENOMS){const el=$("note"+d);if(el)el.value=Number(counts?.[String(d)]||0)||"";}updateCashDenominationTotal();}
+function updateCashDenominationTotal(){const counts={};for(const d of CASH_DENOMS)counts[String(d)]=Number($("note"+d)?.value||0);const total=cashDenominationTotal(counts);$("cashActualAmount").value=String(total);return total;}
+CASH_DENOMS.forEach(d=>$("note"+d)?.addEventListener("input",updateCashDenominationTotal));
 async function loadCashManagement(){
  if(!cloudClient||!cloudProfile||cloudProfile.role!=="salesman")return;
  const {day,start,end}=pakistanDayRange();
@@ -368,14 +376,14 @@ async function loadCashManagement(){
   $("cashExpenseList").innerHTML=[...oldExpenses,...newExpenses].join("")||"No expenses recorded.";
   const pending=queued.find(x=>x.operation==="cash_collection"&&x.payload.business_date===day);
   $("cashCollectionStatus").textContent=pending?"Cash handover saved offline; upload pending.":"Offline mode · showing last downloaded cash totals.";
-  if(pending){$("cashActualAmount").value=pending.payload.actual_cash;$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}
+  if(pending){setCashDenominations(pending.payload.denomination_counts||{});$("cashReceivedBy").value=pending.payload.received_by||"";$("cashHandoverNotes").value=pending.payload.notes||"";}else{setCashDenominations({});}
   return;
  }
  $("cashCollectionStatus").textContent="Loading…";
  const [pay,exp,col]=await Promise.all([
   cloudClient.from("payments").select("id,amount,payment_date,notes,payment_method").eq("salesman_id",cloudProfile.id).eq("payment_method","cash").gte("payment_date",start).lt("payment_date",end).order("payment_date",{ascending:false}),
   cloudClient.from("cash_expenses").select("id,amount,category,notes,created_at").eq("salesman_id",cloudProfile.id).eq("expense_date",day).order("created_at",{ascending:false}),
-  cloudClient.from("cash_collections").select("id,gross_cash,expenses,expected_cash,actual_cash,difference,received_by,status,submitted_at,collected_at,admin_notes").eq("salesman_id",cloudProfile.id).eq("business_date",day).maybeSingle()
+  cloudClient.from("cash_collections").select("id,gross_cash,expenses,expected_cash,actual_cash,difference,received_by,status,submitted_at,collected_at,admin_notes,salesman_notes,denomination_counts").eq("salesman_id",cloudProfile.id).eq("business_date",day).maybeSingle()
  ]);
  if(pay.error||exp.error||col.error){$("cashCollectionStatus").textContent="Cash details load failed: "+(pay.error||exp.error||col.error).message;return;}
  const gross=(pay.data||[]).reduce((s,x)=>s+Number(x.amount||0),0);
@@ -388,13 +396,13 @@ async function loadCashManagement(){
  $("cashExpenseList").innerHTML=(exp.data||[]).length?(exp.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.category)+'</strong><small>'+escapeHtml(x.notes||pakistanDateTime(x.created_at))+'</small></div><span class="pill">Rs '+Number(x.amount).toLocaleString()+'</span></div>').join(""):"No expenses recorded today.";
  if(col.data){
   const c=col.data;
-  $("cashActualAmount").value=Number(c.actual_cash||0);
+  setCashDenominations(c.denomination_counts||{});
   $("cashReceivedBy").value=c.received_by||"";
   $("cashHandoverNotes").value=c.salesman_notes||"";
   $("cashCollectionStatus").innerHTML='<div class="'+(c.status==="collected"?"sync-ok":"sync-warn")+'"><strong>'+(c.status==="collected"?"✓ Cash received & confirmed": "Cash handover submitted — waiting for Admin confirmation")+'</strong><div>Expected: Rs '+Number(c.expected_cash).toLocaleString()+' · Actual: Rs '+Number(c.actual_cash).toLocaleString()+' · Difference: Rs '+Number(c.difference).toLocaleString()+'</div><div>'+escapeHtml(pakistanDateTime(c.submitted_at))+(c.collected_at?" · Received "+escapeHtml(pakistanDateTime(c.collected_at)):"")+'</div></div>';
  }else{
   $("cashCollectionStatus").innerHTML='<div class="sync-warn">Cash handover not submitted yet. Expected cash: <strong>Rs '+expected.toLocaleString()+'</strong></div>';
-  $("cashActualAmount").value=expected>=0?expected:"";
+  setCashDenominations({});
  }
 }
 async function saveCashExpense(){
@@ -406,16 +414,48 @@ async function saveCashExpense(){
 }
 
 async function submitCashHandover(){
- const actual=Number($("cashActualAmount").value),receiver=$("cashReceivedBy").value.trim(),notes=$("cashHandoverNotes").value.trim();
+ const denomination_counts=getCashDenominations(),actual=cashDenominationTotal(denomination_counts),receiver=$("cashReceivedBy").value.trim(),notes=$("cashHandoverNotes").value.trim();
  if(!Number.isFinite(actual)||actual<0){showNotice("Enter the actual cash handed over.","error");return;}if(!receiver){showNotice("Enter the name of the person receiving cash.","error");return;}
  const btn=$("submitCashCollection");btn.disabled=true;btn.textContent="Saving…";
- try{const {day}=pakistanDayRange();const result=await queueAndSync("cash_collection",{business_date:day,actual_cash:actual,received_by:receiver,notes},"cash_collection");await loadCashManagement();showNotice(result.synced?"Cash handover submitted. Admin confirmation is pending.":"Cash handover saved securely on this phone; it will upload when internet returns.");}
+ try{const {day}=pakistanDayRange();const result=await queueAndSync("cash_collection",{business_date:day,actual_cash:actual,received_by:receiver,notes,denomination_counts},"cash_collection");await loadCashManagement();showNotice(result.synced?"Cash handover submitted. Admin confirmation is pending.":"Cash handover saved securely on this phone; it will upload when internet returns.");}
  catch(e){showNotice("Cash handover could not be saved locally: "+e.message,"error");}finally{btn.disabled=false;btn.textContent="Submit cash handover";}
 }
 
+async function loadBankManagement(){
+ if(!cloudClient||!cloudProfile||cloudProfile.role!=="salesman")return;
+ const cached=JSON.parse(localStorage.getItem("unileverBankAccountsV1")||"[]");let accounts=cached;
+ if(navigator.onLine){const {data,error}=await cloudClient.from("bank_accounts").select("id,bank_name,account_title,account_number,branch_name").eq("active",true).order("bank_name");if(!error){accounts=data||[];localStorage.setItem("unileverBankAccountsV1",JSON.stringify(accounts));}}
+ $("bankDepositAccount").innerHTML='<option value="">Select bank account</option>'+accounts.map(a=>'<option value="'+a.id+'">'+escapeHtml(a.bank_name)+' · '+escapeHtml(a.account_title)+' · '+escapeHtml(a.account_number)+'</option>').join("");
+ if(!$("bankDepositDate").value)$("bankDepositDate").value=pakistanDayRange().day;
+ const pending=await offlineEvents().catch(()=>[]),local=pending.filter(x=>x.operation==="bank_deposit");let deposits=[];
+ if(navigator.onLine){const {data,error}=await cloudClient.from("bank_deposits").select("id,deposit_date,amount,slip_reference,status,bank_accounts(bank_name,account_title)").eq("salesman_id",cloudProfile.id).order("deposit_date",{ascending:false}).limit(50);if(!error)deposits=data||[];}
+ const cloudHtml=deposits.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.bank_accounts?.bank_name||"Bank")+' · Rs '+Number(x.amount).toLocaleString()+'</strong><small>'+escapeHtml(x.deposit_date)+' · '+escapeHtml(x.bank_accounts?.account_title||"")+' · '+escapeHtml(x.slip_reference||"No slip reference")+'</small></div><span class="pill">'+escapeHtml(x.status)+'</span></div>');
+ const localHtml=local.map(x=>'<div class="product"><div><strong>Rs '+Number(x.payload.amount).toLocaleString()+'</strong><small>'+escapeHtml(x.payload.deposit_date)+' · '+escapeHtml(x.payload.slip_reference||"")+'</small></div><span class="pill">Upload pending</span></div>');
+ $("bankDepositList").innerHTML=[...localHtml,...cloudHtml].join("")||"No bank deposits recorded yet.";
+}
+async function saveBankDeposit(){
+ const bank_account_id=$("bankDepositAccount").value,deposit_date=$("bankDepositDate").value,amount=Number($("bankDepositAmount").value||0),slip_reference=$("bankDepositSlip").value.trim(),notes=$("bankDepositNotes").value.trim();
+ if(!bank_account_id){showNotice("Select a bank account.","error");return;}if(!deposit_date||!Number.isFinite(amount)||amount<=0){showNotice("Enter a valid deposit date and amount.","error");return;}
+ const btn=$("saveBankDeposit");btn.disabled=true;
+ try{const result=await queueAndSync("bank_deposit",{id:crypto.randomUUID(),bank_account_id,deposit_date,amount,slip_reference,notes});$("bankDepositAmount").value=$("bankDepositSlip").value=$("bankDepositNotes").value="";await loadBankManagement();showNotice(result.synced?"Bank deposit saved and synced.":"Bank deposit saved on this phone; upload will resume automatically.");}catch(e){showNotice("Bank deposit could not be saved: "+e.message,"error");}finally{btn.disabled=false;}
+}
+$("saveBankDeposit").addEventListener("click",saveBankDeposit);
+async function loadAdminBanking(){
+ if(!cloudClient||!cloudProfile||cloudProfile.role!=="admin")return;
+ const [a,d]=await Promise.all([cloudClient.from("bank_accounts").select("id,bank_name,account_title,account_number,branch_name,active").order("bank_name"),cloudClient.from("bank_deposits").select("id,deposit_date,amount,slip_reference,status,profiles(full_name,van_id),bank_accounts(bank_name,account_title)").order("deposit_date",{ascending:false}).limit(100)]);
+ if(a.error){$("adminBankAccountList").textContent="Bank accounts unavailable: "+a.error.message;return;}if(d.error){$("adminBankDepositList").textContent="Bank deposits unavailable: "+d.error.message;return;}
+ $("adminBankAccountList").innerHTML=(a.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.bank_name)+' · '+escapeHtml(x.account_title)+'</strong><small>'+escapeHtml(x.account_number)+' · '+escapeHtml(x.branch_name||"")+'</small></div><span class="pill">'+(x.active?"Active":"Disabled")+'</span></div>').join("")||"No bank accounts added.";
+ $("adminBankDepositList").innerHTML=(d.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.profiles?.full_name||"Salesman")+' · '+escapeHtml(x.bank_accounts?.bank_name||"Bank")+' · Rs '+Number(x.amount).toLocaleString()+'</strong><small>'+escapeHtml(x.deposit_date)+' · '+escapeHtml(x.bank_accounts?.account_title||"")+' · Slip: '+escapeHtml(x.slip_reference||"—")+'</small></div>'+(x.status==="verified"?'<span class="pill">Verified</span>':x.status==="rejected"?'<span class="pill">Rejected</span>':'<button class="secondary" data-bank-verify="'+x.id+'">Verify deposit</button>')+'</div>').join("")||"No deposits submitted yet.";
+ document.querySelectorAll("[data-bank-verify]").forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const {error}=await cloudClient.from("bank_deposits").update({status:"verified",verified_at:new Date().toISOString(),verified_by:cloudProfile.id,admin_notes:"Bank deposit verified by Admin"}).eq("id",btn.dataset.bankVerify);if(error){showNotice("Deposit verification failed: "+error.message,"error");btn.disabled=false;return;}await loadAdminBanking();showNotice("Bank deposit verified.");});
+}
+$("addBankAccount").onclick=async()=>{
+ const bank_name=$("newBankName").value.trim(),account_title=$("newBankTitle").value.trim(),account_number=$("newBankNumber").value.trim(),branch_name=$("newBankBranch").value.trim();
+ if(!bank_name||!account_title||!account_number){showNotice("Enter bank name, account title and account number.","error");return;}const btn=$("addBankAccount");btn.disabled=true;
+ try{const {error}=await cloudClient.from("bank_accounts").insert({organization_id:cloudProfile.organization_id,bank_name,account_title,account_number,branch_name:branch_name||null,created_by:cloudProfile.id});if(error)throw error;$("newBankName").value=$("newBankTitle").value=$("newBankNumber").value=$("newBankBranch").value="";await loadAdminBanking();showNotice("Bank account added. Salesmen can now select it for deposits.");}catch(e){showNotice("Bank account could not be saved: "+e.message,"error");}finally{btn.disabled=false;}
+};
 async function loadAdminCashCollections(){
  if(!cloudClient||!cloudProfile||cloudProfile.role!=="admin"||!$("adminCashCollectionList"))return;
- const {data,error}=await cloudClient.from("cash_collections").select("id,business_date,gross_cash,expenses,expected_cash,actual_cash,difference,status,submitted_at,received_by,profiles(full_name,van_id)").order("business_date",{ascending:false}).limit(40);
+ const {data,error}=await cloudClient.from("cash_collections").select("id,business_date,gross_cash,expenses,expected_cash,actual_cash,difference,status,submitted_at,received_by,denomination_counts,profiles(full_name,van_id)").order("business_date",{ascending:false}).limit(40);
  if(error){$("adminCashCollectionList").textContent="Cash collections could not load: "+error.message;return;}
  $("adminCashCollectionList").innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.profiles?.full_name||"Salesman")+' · '+escapeHtml(x.business_date)+'</strong><small>Received '+Number(x.gross_cash).toLocaleString()+' · Expenses '+Number(x.expenses).toLocaleString()+' · Expected '+Number(x.expected_cash).toLocaleString()+' · Actual '+Number(x.actual_cash).toLocaleString()+' · Difference '+Number(x.difference).toLocaleString()+'</small><small>Receiver: '+escapeHtml(x.received_by||"Not specified")+' · '+escapeHtml(x.status)+'</small></div>'+(x.status==="collected"?'<span class="pill">Confirmed</span>':'<button class="secondary" data-cash-confirm="'+x.id+'">Confirm received</button>')+'</div>').join(""):"No cash handovers submitted yet.";
  document.querySelectorAll("[data-cash-confirm]").forEach(btn=>btn.onclick=async()=>{
