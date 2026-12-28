@@ -356,8 +356,12 @@ async function loadCashManagement(){
  if(!navigator.onLine){
   const cached=JSON.parse(localStorage.getItem("unileverCashSnapshotV1")||"null")||{gross:0,expenses:0};
   const queued=await offlineEvents().catch(()=>[]),localExpenses=queued.filter(x=>x.operation==="cash_expense"&&x.payload.expense_date===day);
-  const pendingReceipts=queued.reduce((sum,x)=>sum+(x.operation==="payment"?Number(x.payload.amount||0):x.operation==="invoice"?Number(x.payload.received||0):0),0);
-  const expTotal=Number(cached.expenses||0)+localExpenses.reduce((a,x)=>a+Number(x.payload.amount||0),0),gross=Number(cached.gross||0)+pendingReceipts;
+  const sameCachedDay=cached.day===day;
+  const pendingReceipts=queued.reduce((sum,x)=>{
+   const eventDate=x.operation==="payment"?new Date(x.payload.payment_date).toLocaleDateString("en-CA",{timeZone:"Asia/Karachi"}):x.operation==="invoice"?new Date(x.payload.invoice_date).toLocaleDateString("en-CA",{timeZone:"Asia/Karachi"}):"";
+   return eventDate===day?sum+(x.operation==="payment"?Number(x.payload.amount||0):x.operation==="invoice"?Number(x.payload.received||0):0):sum;
+  },0);
+  const expTotal=(sameCachedDay?Number(cached.expenses||0):0)+localExpenses.reduce((a,x)=>a+Number(x.payload.amount||0),0),gross=(sameCachedDay?Number(cached.gross||0):0)+pendingReceipts;
   $("cashGross").textContent="Rs "+gross.toLocaleString();$("cashExpenses").textContent="Rs "+expTotal.toLocaleString();$("cashExpected").textContent="Rs "+(gross-expTotal).toLocaleString();
   const oldExpenses=(cached.items||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.category)+'</strong><small>'+escapeHtml(x.notes||"Previously synced")+'</small></div><span class="pill">Rs '+Number(x.amount).toLocaleString()+'</span></div>');
   const newExpenses=localExpenses.map(x=>'<div class="product"><div><strong>'+escapeHtml(x.payload.category)+'</strong><small>'+escapeHtml(x.payload.notes||"Saved offline")+'</small></div><span class="pill">Rs '+Number(x.payload.amount).toLocaleString()+'</span></div>');
