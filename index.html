@@ -57,7 +57,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </head>
 <body>
 <header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
-<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
+<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="returns">↩️　Sales Return</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
@@ -121,7 +121,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div></details>
 </section>
 
-<section id="warehouse" class="panel"><div class="card"><h2>My Warehouse / Van Stock</h2><p class="muted">Only your own assigned stock transfers are shown here. Other salesmen's stock and Admin controls are private.</p><div id="myWarehouseStock" class="muted">Loading your stock…</div><h3>Return stock to warehouse</h3><label>Product</label><select id="myWarehouseReturnProduct" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select product</option></select><label>Return quantity</label><input id="myWarehouseReturnQty" type="number" min="0.01" step="0.01" placeholder="Quantity to return"><label>Reference (optional)</label><input id="myWarehouseReturnReference" placeholder="Return slip / reference"><button id="saveMyWarehouseReturn" style="width:100%;margin-top:10px">Submit return to warehouse</button><h3>My stock issue history</h3><div id="myWarehouseMovements" class="muted">Loading…</div></div></section>
+<section id="returns" class="panel"><div class="card"><h2>Sales Return</h2><p class="muted">Record products returned by a customer. Returned quantities are added back to your van stock.</p><label>Customer</label><select id="returnCustomer" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select customer</option></select><label>Return date</label><input id="returnDate" type="date"><label>Returned products and quantities</label><div id="salesReturnProducts"></div><div class="history-stat"><div><span class="muted">Return total</span><strong id="salesReturnTotal">Rs 0</strong></div></div><label>Notes (optional)</label><input id="salesReturnNotes" placeholder="Reason / condition / details"><button id="saveSalesReturn" style="width:100%;margin-top:12px">Save Sales Return</button><div id="salesReturnHistory" class="muted" style="margin-top:12px"></div></div></section><section id="warehouse" class="panel"><div class="card"><h2>My Warehouse / Van Stock</h2><p class="muted">Only your own assigned stock transfers are shown here. Other salesmen's stock and Admin controls are private.</p><div id="myWarehouseStock" class="muted">Loading your stock…</div><h3>Return stock to warehouse</h3><label>Product</label><select id="myWarehouseReturnProduct" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select product</option></select><label>Return quantity</label><input id="myWarehouseReturnQty" type="number" min="0.01" step="0.01" placeholder="Quantity to return"><label>Reference (optional)</label><input id="myWarehouseReturnReference" placeholder="Return slip / reference"><button id="saveMyWarehouseReturn" style="width:100%;margin-top:10px">Submit return to warehouse</button><h3>My stock issue history</h3><div id="myWarehouseMovements" class="muted">Loading…</div></div></section>
 <section id="cash" class="panel">
 <div class="card">
 <h2>Daily Cash Collection</h2>
@@ -198,7 +198,7 @@ function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZon
 function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
 function closeDrawer(){const d=$("drawerBackdrop");if(d)d.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");}
 function openDrawer(){$("drawerBackdrop").classList.add("open");$("menuToggle").setAttribute("aria-expanded","true");}
-function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash","bank"].includes(id))openSalesPanel(id);else if(id==="warehouse"){closeDrawer();document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));loadMyWarehouse();}else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
+function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash","bank"].includes(id))openSalesPanel(id);else if(id==="warehouse"){closeDrawer();document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));loadMyWarehouse();}else if(id==="returns"){closeDrawer();document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));loadSalesReturnForm();}else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
 function renderSettings(){if(cloudProfile)$("settingsAccount").innerHTML="<strong>"+escapeHtml(cloudProfile.full_name||"User")+"</strong><div>"+escapeHtml(cloudProfile.role||"")+"</div><div>"+escapeHtml(cloudProfile.van_id||"No van assigned")+"</div>";}
 async function loadLastDayUpload(){if(!cloudClient||!cloudProfile)return;$("lastUploadProof").textContent="Loading…";const {data,error}=await cloudClient.from("day_upload_confirmations").select("business_date,uploaded_at,total_records,record_counts").eq("salesman_id",cloudProfile.id).order("business_date",{ascending:false}).limit(1).maybeSingle();if(error){$("lastUploadProof").textContent="Could not load upload proof: "+error.message;return;}if(!data){$("lastUploadProof").textContent="No completed day-end upload yet.";return;}const c=data.record_counts||{};$("lastUploadProof").innerHTML='<div class="sync-ok"><strong>✓ Upload verified</strong><div>'+escapeHtml(data.business_date)+' · '+escapeHtml(pakistanDateTime(data.uploaded_at))+'</div><div>Total records: '+Number(data.total_records||0)+'</div><div class="sync-counts">'+Object.entries(c).map(([k,v])=>'<div><span>'+escapeHtml(k.replaceAll("_"," "))+'</span><strong>'+Number(v)+'</strong></div>').join("")+'</div></div>';}
 async function runDayEndUpload(){
@@ -520,7 +520,7 @@ async function loadVanStockFromCloud(){
    if(m.movement_type==="issue")opening[p.code]=(opening[p.code]||0)+n;
    else if(m.movement_type==="sale")sales[p.code]=(sales[p.code]||0)+n;
    else if(m.movement_type==="unloaded")opening[p.code]=(opening[p.code]||0)-n;
-   else if(m.movement_type==="adjustment")opening[p.code]=(opening[p.code]||0)+n;
+   else if(m.movement_type==="adjustment"||m.movement_type==="return_in")opening[p.code]=(opening[p.code]||0)+n;
   }
  }
  Object.assign(syncedOpening,opening);Object.assign(syncedSales,sales);
@@ -659,6 +659,42 @@ $("saveMyWarehouseReturn")?.addEventListener("click",async()=>{
  const btn=$("saveMyWarehouseReturn");btn.disabled=true;
  try{const {error}=await cloudClient.rpc("salesman_return_warehouse_stock",{p_product_id:product_id,p_quantity:quantity,p_reference:reference,p_notes:"Salesman return to warehouse"});if(error)throw error;$("myWarehouseReturnQty").value=$("myWarehouseReturnReference").value="";await loadMyWarehouse();showNotice("Returned stock recorded and removed from your van stock.");}
  catch(e){showNotice("Stock return failed: "+e.message,"error");}
+ finally{btn.disabled=false;}
+});
+
+function loadSalesReturnForm(){
+ if(!cloudProfile)return;
+ $("returnCustomer").innerHTML='<option value="">Select customer</option>'+(window.customerRows||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");
+ $("returnDate").value=pakistanDayRange().day;
+ $("salesReturnProducts").innerHTML=PRODUCTS.map(p=>'<div class="product"><div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.code)+' · Rs '+Number(p.price).toLocaleString()+'</small></div><div style="display:flex;gap:5px"><input class="qty" type="number" min="0" step="0.01" placeholder="Qty" data-return-qty="'+p.id+'"><input class="qty" type="number" min="0" step="0.01" value="'+Number(p.price)+'" aria-label="Return rate '+escapeHtml(p.name)+'" data-return-rate="'+p.id+'"></div></div>').join("");
+ document.querySelectorAll("[data-return-qty],[data-return-rate]").forEach(el=>el.addEventListener("input",updateSalesReturnTotal));
+ updateSalesReturnTotal();loadSalesReturnHistory();
+}
+function salesReturnItems(){
+ return PRODUCTS.map(p=>{const q=Number(document.querySelector('[data-return-qty="'+p.id+'"]')?.value||0),rate=Number(document.querySelector('[data-return-rate="'+p.id+'"]')?.value||0);return {product_id:p.id,quantity:q,unit_price:rate};}).filter(x=>x.quantity>0);
+}
+function updateSalesReturnTotal(){
+ const sum=salesReturnItems().reduce((a,x)=>a+x.quantity*x.unit_price,0);
+ $("salesReturnTotal").textContent="Rs "+sum.toLocaleString();return sum;
+}
+async function loadSalesReturnHistory(){
+ const {data,error}=await cloudClient.from("sales_returns").select("return_no,return_date,total,customers(name)").eq("salesman_id",cloudProfile.id).order("return_date",{ascending:false}).limit(15);
+ if(error){$("salesReturnHistory").textContent="Return history unavailable.";return;}
+ $("salesReturnHistory").innerHTML='<h3>Recent returns</h3>'+(data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.return_no)+'</strong><small>'+escapeHtml(x.customers?.name||"Customer")+' · '+escapeHtml(x.return_date)+'</small></div><span class="pill">Rs '+Number(x.total).toLocaleString()+'</span></div>').join("")||"No sales returns yet.";
+}
+$("saveSalesReturn")?.addEventListener("click",async()=>{
+ const customer_id=$("returnCustomer").value,return_date=$("returnDate").value,items=salesReturnItems(),total=updateSalesReturnTotal(),notes=$("salesReturnNotes").value.trim();
+ if(!customer_id||!return_date||!items.length){showNotice("Select a customer, return date and at least one returned product.","error");return;}
+ if(items.some(x=>x.unit_price<0)){showNotice("Return rate cannot be negative.","error");return;}
+ const return_no="RET-"+return_date.replaceAll("-","")+"-"+crypto.randomUUID().slice(0,5).toUpperCase();
+ const btn=$("saveSalesReturn");btn.disabled=true;
+ try{
+  const {error}=await cloudClient.rpc("record_sales_return",{p_return_no:return_no,p_customer_id:customer_id,p_invoice_id:null,p_return_date:return_date,p_items:items,p_notes:notes});
+  if(error)throw error;
+  document.querySelectorAll("[data-return-qty]").forEach(el=>el.value="");$("salesReturnNotes").value="";
+  await loadSalesReturnHistory();await loadVanStockFromCloud();renderAll();
+  showNotice("Sales return saved. "+return_no+" · Rs "+total.toLocaleString()+" added back to your van stock.");
+ }catch(e){showNotice("Sales return could not be saved: "+e.message,"error");}
  finally{btn.disabled=false;}
 });
 </script>
