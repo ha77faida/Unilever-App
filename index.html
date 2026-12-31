@@ -624,7 +624,7 @@ async function loadAdminWarehouse(){
  if(!cloudProfile||cloudProfile.role!=="admin")return;
  const [pr,mv,us]=await Promise.all([
   cloudClient.from("products").select("id,name,product_code").eq("active",true).order("name"),
-  cloudClient.from("warehouse_movements").select("id,movement_type,quantity,created_at,reference,notes,products(name),profiles(full_name)").order("created_at",{ascending:false}).limit(100),
+  cloudClient.from("warehouse_movements").select("id,movement_type,quantity,created_at,reference,notes,products(name),profiles(full_name)").order("created_at",{ascending:false}),
   cloudClient.from("profiles").select("id,full_name,van_id").eq("role","salesman").eq("active",true).order("full_name")
  ]);
  if(pr.error||mv.error||us.error){$("warehouseMovementList").textContent="Warehouse data could not load: "+(pr.error||mv.error||us.error).message;return;}
