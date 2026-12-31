@@ -645,13 +645,10 @@ $("saveWarehouseMovement")?.addEventListener("click",async()=>{
 });
 async function loadMyWarehouse(){
  if(!cloudProfile||cloudProfile.role!=="salesman")return;
- const [mv,cl]=await Promise.all([
-  cloudClient.from("warehouse_movements").select("movement_type,quantity,created_at,reference,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100),
-  cloudClient.from("stock_closings").select("product_id,physical_quantity,created_at,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100)
- ]);
- if(mv.error||cl.error){$("myWarehouseMovements").textContent="Could not load your warehouse records.";return;}
- const issued={};for(const x of mv.data||[]){const name=x.products?.name||"Product";issued[name]=(issued[name]||0)+(x.movement_type==="issue"?Number(x.quantity):x.movement_type==="return"?-Number(x.quantity):0);}
- $("myWarehouseStock").innerHTML=Object.entries(issued).map(([name,n])=>'<div class="product"><strong>'+escapeHtml(name)+'</strong><span class="pill">'+n.toLocaleString()+'</span></div>').join("")||"No warehouse issue has been assigned to your account yet.";
+ const mv=await cloudClient.from("warehouse_movements").select("movement_type,quantity,created_at,reference,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100);
+ if(mv.error){$("myWarehouseMovements").textContent="Could not load your warehouse records.";return;}
+ try{await loadVanStockFromCloud();}catch(e){$("myWarehouseStock").textContent="Your stock balance could not be refreshed: "+e.message;return;}
+ $("myWarehouseStock").innerHTML=PRODUCTS.map(p=>'<div class="product"><div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.code)+'</small></div><span class="pill">'+available(p).toLocaleString()+'</span></div>').join("")||"No products assigned.";
  $("myWarehouseMovements").innerHTML=(mv.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.movement_type)+'</strong><small>'+escapeHtml(pakistanDateTime(x.created_at))+(x.reference?' · Ref '+escapeHtml(x.reference):"")+'</small></div><span class="pill">'+Number(x.quantity).toLocaleString()+'</span></div>').join("")||"No transfers yet.";
 }
 </script>
