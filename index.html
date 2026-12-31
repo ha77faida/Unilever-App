@@ -57,7 +57,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </head>
 <body>
 <header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
-<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
+<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
@@ -76,7 +76,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 <div class="card"><h2>Product Sales Report</h2><div id="adminProductSales" class="muted">Loading…</div></div>
 <div class="card"><h2>Salesman Performance</h2><div id="adminSalesmanPerformance" class="muted">Loading…</div></div>
 <div class="card"><h2>Recent Stock Movements</h2><div id="adminStockList" class="muted">Loading…</div></div>
-<div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div><div class="card"><h2>Salesman Cash Collections</h2><p class="muted">Review submitted handovers and confirm cash physically received.</p><div id="adminCashCollectionList" class="muted">Loading…</div></div><div class="card"><h2>Bank Accounts</h2><label>Bank name</label><input id="newBankName" placeholder="e.g. HBL"><label>Account title</label><input id="newBankTitle" placeholder="Account holder name"><label>Account number / IBAN</label><input id="newBankNumber" placeholder="Account number or IBAN"><label>Branch (optional)</label><input id="newBankBranch" placeholder="Branch name / city"><button id="addBankAccount" style="width:100%;margin-top:12px">Add bank account</button><div id="adminBankAccountList" class="muted" style="margin-top:12px">Loading bank accounts…</div></div><div class="card"><h2>Bank Deposit Verification</h2><div id="adminBankDepositList" class="muted">Loading deposits…</div></div>
+<div class="card"><h2>Closing Variances — Admin Review</h2><div id="adminClosingList" class="muted">Loading…</div></div><div class="card"><h2>Salesman Cash Collections</h2><p class="muted">Review submitted handovers and confirm cash physically received.</p><div id="adminCashCollectionList" class="muted">Loading…</div></div><div class="card" id="adminWarehouseCard"><h2>Warehouse Management</h2><p class="muted">Receive company stock, issue stock to an active salesman and review warehouse movement history.</p><div class="row"><div><label>Salesmen Warehouse Access</label><button id="warehouseAccessToggle" class="secondary" type="button" style="width:100%">Loading access…</button></div><div><label>Warehouse Status</label><div id="warehouseAccessStatus" class="pill">Loading…</div></div></div><label>Product</label><select id="warehouseProduct" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select product</option></select><div class="row"><div><label>Movement</label><select id="warehouseMovementType" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="receive">Receive into warehouse</option><option value="issue">Issue to salesman</option><option value="adjustment">Stock adjustment (+)</option></select></div><div><label>Quantity</label><input id="warehouseQuantity" type="number" min="0.01" step="0.01" placeholder="Quantity"></div></div><div id="warehouseSalesmanWrap"><label>Issue to salesman</label><select id="warehouseSalesman" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select salesman</option></select></div><label>Reference (optional)</label><input id="warehouseReference" placeholder="GRN / challan / reference"><label>Notes (optional)</label><input id="warehouseNotes" placeholder="Movement details"><button id="saveWarehouseMovement" style="width:100%;margin-top:12px">Save warehouse movement</button><h3 style="margin-top:18px">Warehouse stock</h3><div id="warehouseStockSummary" class="muted">Loading…</div><h3>Recent warehouse movements</h3><div id="warehouseMovementList" class="muted">Loading…</div></div><div class="card"><h2>Bank Accounts</h2><label>Bank name</label><input id="newBankName" placeholder="e.g. HBL"><label>Account title</label><input id="newBankTitle" placeholder="Account holder name"><label>Account number / IBAN</label><input id="newBankNumber" placeholder="Account number or IBAN"><label>Branch (optional)</label><input id="newBankBranch" placeholder="Branch name / city"><button id="addBankAccount" style="width:100%;margin-top:12px">Add bank account</button><div id="adminBankAccountList" class="muted" style="margin-top:12px">Loading bank accounts…</div></div><div class="card"><h2>Bank Deposit Verification</h2><div id="adminBankDepositList" class="muted">Loading deposits…</div></div>
 <div class="card"><h2>Customer directory</h2><div id="adminCustomerList" class="muted">Loading…</div></div>
 <div class="card"><h2>Create Salesman Account</h2><p class="muted">Create a separate login and assign a van.</p>
 <label>Full name</label><input id="newSalesmanName" placeholder="Salesman full name">
@@ -121,6 +121,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div></details>
 </section>
 
+<section id="warehouse" class="panel"><div class="card"><h2>My Warehouse / Van Stock</h2><p class="muted">Only your own assigned stock transfers are shown here. Other salesmen's stock and Admin controls are private.</p><div id="myWarehouseStock" class="muted">Loading your stock…</div><h3>My stock issue history</h3><div id="myWarehouseMovements" class="muted">Loading…</div></div></section>
 <section id="cash" class="panel">
 <div class="card">
 <h2>Daily Cash Collection</h2>
@@ -192,12 +193,12 @@ window.addEventListener("online",()=>{if(cloudProfile)syncOfflineQueue();});
 window.addEventListener("offline",()=>paintSyncStatus("No internet · new entries will be stored on this phone"));
 
 function pakistanMidnightExpiry(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)-5*60*60*1000;}
-function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display=profile.role==="admin"?"none":"block";renderSettings();}
+function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display=profile.role==="admin"?"none":"block";renderSettings();loadWarehouseAccess();if(profile.role==="admin")loadAdminWarehouse();}
 function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const day=v.year+"-"+v.month+"-"+v.day;const next=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)).toISOString().slice(0,10);return {day,start:day+"T00:00:00+05:00",end:next+"T00:00:00+05:00"};}
 function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
 function closeDrawer(){const d=$("drawerBackdrop");if(d)d.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");}
 function openDrawer(){$("drawerBackdrop").classList.add("open");$("menuToggle").setAttribute("aria-expanded","true");}
-function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash","bank"].includes(id))openSalesPanel(id);else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
+function openMenuPanel(id){closeDrawer();if(["invoice","issue","closing","history","cash","bank"].includes(id))openSalesPanel(id);else if(id==="warehouse"){closeDrawer();document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));loadMyWarehouse();}else{document.querySelectorAll("#salesmanHome .panel").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.classList.toggle("active",b.dataset.drawerNav===id));if(id==="dayUpload")loadLastDayUpload();if(id==="settings")renderSettings();}}
 function renderSettings(){if(cloudProfile)$("settingsAccount").innerHTML="<strong>"+escapeHtml(cloudProfile.full_name||"User")+"</strong><div>"+escapeHtml(cloudProfile.role||"")+"</div><div>"+escapeHtml(cloudProfile.van_id||"No van assigned")+"</div>";}
 async function loadLastDayUpload(){if(!cloudClient||!cloudProfile)return;$("lastUploadProof").textContent="Loading…";const {data,error}=await cloudClient.from("day_upload_confirmations").select("business_date,uploaded_at,total_records,record_counts").eq("salesman_id",cloudProfile.id).order("business_date",{ascending:false}).limit(1).maybeSingle();if(error){$("lastUploadProof").textContent="Could not load upload proof: "+error.message;return;}if(!data){$("lastUploadProof").textContent="No completed day-end upload yet.";return;}const c=data.record_counts||{};$("lastUploadProof").innerHTML='<div class="sync-ok"><strong>✓ Upload verified</strong><div>'+escapeHtml(data.business_date)+' · '+escapeHtml(pakistanDateTime(data.uploaded_at))+'</div><div>Total records: '+Number(data.total_records||0)+'</div><div class="sync-counts">'+Object.entries(c).map(([k,v])=>'<div><span>'+escapeHtml(k.replaceAll("_"," "))+'</span><strong>'+Number(v)+'</strong></div>').join("")+'</div></div>';}
 async function runDayEndUpload(){
@@ -597,5 +598,61 @@ document.querySelectorAll(".password-toggle").forEach(toggle=>{
 });
 renderAll();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+async function loadWarehouseAccess(){
+ if(!cloudClient||!cloudProfile)return;
+ const {data,error}=await cloudClient.from("organization_settings").select("warehouse_enabled").eq("organization_id",cloudProfile.organization_id).maybeSingle();
+ if(error){if(cloudProfile.role==="admin")$("warehouseAccessStatus").textContent="Settings unavailable";return;}
+ const enabled=data?data.warehouse_enabled:true;
+ const nav=$("salesmanWarehouseNav");
+ if(nav)nav.style.display=cloudProfile.role==="admin"||enabled?"flex":"none";
+ if(cloudProfile.role==="admin"){
+  $("warehouseAccessToggle").textContent=enabled?"ON · Salesmen can access":"OFF · Hidden from salesmen";
+  $("warehouseAccessStatus").textContent=enabled?"Enabled":"Disabled";
+  $("warehouseAccessToggle").dataset.enabled=enabled?"true":"false";
+ }
+}
+$("warehouseAccessToggle")?.addEventListener("click",async()=>{
+ if(!cloudProfile||cloudProfile.role!=="admin")return;
+ const next=$("warehouseAccessToggle").dataset.enabled!=="true";
+ const {error}=await cloudClient.from("organization_settings").update({warehouse_enabled:next,updated_at:new Date().toISOString(),updated_by:cloudProfile.id}).eq("organization_id",cloudProfile.organization_id);
+ if(error){showNotice("Warehouse access setting could not be updated: "+error.message,"error");return;}
+ await loadWarehouseAccess();showNotice(next?"Warehouse section enabled for salesmen.":"Warehouse section hidden from salesmen. Existing warehouse records remain safe.");
+});
+$("warehouseMovementType")?.addEventListener("change",()=>{$("warehouseSalesmanWrap").style.display=$("warehouseMovementType").value==="issue"?"block":"none";});
+async function loadAdminWarehouse(){
+ if(!cloudProfile||cloudProfile.role!=="admin")return;
+ const [pr,mv,us]=await Promise.all([
+  cloudClient.from("products").select("id,name,product_code").eq("active",true).order("name"),
+  cloudClient.from("warehouse_movements").select("id,movement_type,quantity,created_at,reference,notes,products(name),profiles(full_name)").order("created_at",{ascending:false}).limit(100),
+  cloudClient.from("profiles").select("id,full_name,van_id").eq("role","salesman").eq("active",true).order("full_name")
+ ]);
+ if(pr.error||mv.error||us.error){$("warehouseMovementList").textContent="Warehouse data could not load: "+(pr.error||mv.error||us.error).message;return;}
+ $("warehouseProduct").innerHTML='<option value="">Select product</option>'+(pr.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+' · '+escapeHtml(x.product_code||"")+'</option>').join("");
+ $("warehouseSalesman").innerHTML='<option value="">Select salesman</option>'+(us.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.full_name)+' · '+escapeHtml(x.van_id||"No van")+'</option>').join("");
+ const balances={};for(const m of mv.data||[]){const n=Number(m.quantity||0);balances[m.products?.name||"Product"]=(balances[m.products?.name||"Product"]||0)+(m.movement_type==="issue"?-n:n);}
+ $("warehouseStockSummary").innerHTML=Object.entries(balances).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,n])=>'<div class="product"><strong>'+escapeHtml(name)+'</strong><span class="pill">'+n.toLocaleString()+'</span></div>').join("")||"No warehouse stock movements yet. Receive stock to begin.";
+ $("warehouseMovementList").innerHTML=(mv.data||[]).map(m=>'<div class="product"><div><strong>'+escapeHtml(m.products?.name||"Product")+' · '+escapeHtml(m.movement_type)+'</strong><small>'+escapeHtml(m.profiles?.full_name||"Warehouse")+' · '+escapeHtml(pakistanDateTime(m.created_at))+(m.reference?' · Ref '+escapeHtml(m.reference):"")+'</small></div><span class="pill">'+Number(m.quantity).toLocaleString()+'</span></div>').join("")||"No warehouse movements yet.";
+}
+$("saveWarehouseMovement")?.addEventListener("click",async()=>{
+ const product_id=$("warehouseProduct").value,movement_type=$("warehouseMovementType").value,quantity=Number($("warehouseQuantity").value||0),salesman_id=$("warehouseSalesman").value||null,reference=$("warehouseReference").value.trim(),notes=$("warehouseNotes").value.trim();
+ if(!product_id||quantity<=0){showNotice("Select a product and enter a quantity greater than zero.","error");return;}
+ if(movement_type==="issue"&&!salesman_id){showNotice("Select the salesman who will receive this stock.","error");return;}
+ const btn=$("saveWarehouseMovement");btn.disabled=true;
+ try{const {error}=await cloudClient.rpc("admin_record_warehouse_movement",{p_product_id:product_id,p_movement_type:movement_type,p_quantity:quantity,p_salesman_id:salesman_id,p_reference:reference,p_notes:notes});if(error)throw error;$("warehouseQuantity").value=$("warehouseReference").value=$("warehouseNotes").value="";await loadAdminWarehouse();showNotice("Warehouse movement saved successfully.");}
+ catch(e){showNotice("Warehouse movement failed: "+e.message,"error");}
+ finally{btn.disabled=false;}
+});
+async function loadMyWarehouse(){
+ if(!cloudProfile||cloudProfile.role!=="salesman")return;
+ const [mv,cl]=await Promise.all([
+  cloudClient.from("warehouse_movements").select("movement_type,quantity,created_at,reference,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100),
+  cloudClient.from("stock_closings").select("product_id,physical_quantity,created_at,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(mv.error||cl.error){$("myWarehouseMovements").textContent="Could not load your warehouse records.";return;}
+ const issued={};for(const x of mv.data||[]){const name=x.products?.name||"Product";issued[name]=(issued[name]||0)+(x.movement_type==="issue"?Number(x.quantity):x.movement_type==="return"?-Number(x.quantity):0);}
+ $("myWarehouseStock").innerHTML=Object.entries(issued).map(([name,n])=>'<div class="product"><strong>'+escapeHtml(name)+'</strong><span class="pill">'+n.toLocaleString()+'</span></div>').join("")||"No warehouse issue has been assigned to your account yet.";
+ $("myWarehouseMovements").innerHTML=(mv.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.movement_type)+'</strong><small>'+escapeHtml(pakistanDateTime(x.created_at))+(x.reference?' · Ref '+escapeHtml(x.reference):"")+'</small></div><span class="pill">'+Number(x.quantity).toLocaleString()+'</span></div>').join("")||"No transfers yet.";
+}
 </script>
 </body></html>
