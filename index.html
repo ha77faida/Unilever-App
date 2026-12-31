@@ -121,7 +121,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </div></details>
 </section>
 
-<section id="warehouse" class="panel"><div class="card"><h2>My Warehouse / Van Stock</h2><p class="muted">Only your own assigned stock transfers are shown here. Other salesmen's stock and Admin controls are private.</p><div id="myWarehouseStock" class="muted">Loading your stock…</div><h3>My stock issue history</h3><div id="myWarehouseMovements" class="muted">Loading…</div></div></section>
+<section id="warehouse" class="panel"><div class="card"><h2>My Warehouse / Van Stock</h2><p class="muted">Only your own assigned stock transfers are shown here. Other salesmen's stock and Admin controls are private.</p><div id="myWarehouseStock" class="muted">Loading your stock…</div><h3>Return stock to warehouse</h3><label>Product</label><select id="myWarehouseReturnProduct" style="width:100%;padding:12px;border:1px solid #d7e1da;border-radius:11px"><option value="">Select product</option></select><label>Return quantity</label><input id="myWarehouseReturnQty" type="number" min="0.01" step="0.01" placeholder="Quantity to return"><label>Reference (optional)</label><input id="myWarehouseReturnReference" placeholder="Return slip / reference"><button id="saveMyWarehouseReturn" style="width:100%;margin-top:10px">Submit return to warehouse</button><h3>My stock issue history</h3><div id="myWarehouseMovements" class="muted">Loading…</div></div></section>
 <section id="cash" class="panel">
 <div class="card">
 <h2>Daily Cash Collection</h2>
@@ -648,8 +648,18 @@ async function loadMyWarehouse(){
  const mv=await cloudClient.from("warehouse_movements").select("movement_type,quantity,created_at,reference,products(name)").eq("salesman_id",cloudProfile.id).order("created_at",{ascending:false}).limit(100);
  if(mv.error){$("myWarehouseMovements").textContent="Could not load your warehouse records.";return;}
  try{await loadVanStockFromCloud();}catch(e){$("myWarehouseStock").textContent="Your stock balance could not be refreshed: "+e.message;return;}
+ $("myWarehouseReturnProduct").innerHTML='<option value="">Select product</option>'+PRODUCTS.map(p=>'<option value="'+p.id+'">'+escapeHtml(p.name)+'</option>').join("");
  $("myWarehouseStock").innerHTML=PRODUCTS.map(p=>'<div class="product"><div><strong>'+escapeHtml(p.name)+'</strong><small>'+escapeHtml(p.code)+'</small></div><span class="pill">'+available(p).toLocaleString()+'</span></div>').join("")||"No products assigned.";
  $("myWarehouseMovements").innerHTML=(mv.data||[]).map(x=>'<div class="product"><div><strong>'+escapeHtml(x.products?.name||"Product")+' · '+escapeHtml(x.movement_type)+'</strong><small>'+escapeHtml(pakistanDateTime(x.created_at))+(x.reference?' · Ref '+escapeHtml(x.reference):"")+'</small></div><span class="pill">'+Number(x.quantity).toLocaleString()+'</span></div>').join("")||"No transfers yet.";
 }
+$("saveMyWarehouseReturn")?.addEventListener("click",async()=>{
+ if(!cloudProfile||cloudProfile.role!=="salesman")return;
+ const product_id=$("myWarehouseReturnProduct").value,quantity=Number($("myWarehouseReturnQty").value||0),reference=$("myWarehouseReturnReference").value.trim();
+ if(!product_id||quantity<=0){showNotice("Select a product and enter a return quantity greater than zero.","error");return;}
+ const btn=$("saveMyWarehouseReturn");btn.disabled=true;
+ try{const {error}=await cloudClient.rpc("salesman_return_warehouse_stock",{p_product_id:product_id,p_quantity:quantity,p_reference:reference,p_notes:"Salesman return to warehouse"});if(error)throw error;$("myWarehouseReturnQty").value=$("myWarehouseReturnReference").value="";await loadMyWarehouse();showNotice("Returned stock recorded and removed from your van stock.");}
+ catch(e){showNotice("Stock return failed: "+e.message,"error");}
+ finally{btn.disabled=false;}
+});
 </script>
 </body></html>
