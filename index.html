@@ -57,7 +57,7 @@ button.danger{background:#fff0ed;color:#b33c2d}
 </style>
 </head>
 <body>
-<header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
+<header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button></header>
 <div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong id="drawerTitle">Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><div id="adminMenuLinks" style="display:none"></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="returns">↩️　Sales Return</button><button class="drawer-link" data-drawer-nav="routes">🗺️　My Routes & Targets</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
@@ -209,6 +209,7 @@ function adminCardCategory(card){
  const h=(card.querySelector("h2")?.textContent||"").toLowerCase();
  if(h.includes("admin dashboard")||h.includes("recent invoices")||h==="sales summary")return "dashboard";
  if(h.includes("customer"))return "customers";
+ if(h.includes("daily sales"))return "sales";
  if(h.includes("warehouse")||h.includes("stock")||h.includes("closing variances")||h.includes("expiry")||h.includes("batch"))return "inventory";
  if(h.includes("cash")||h.includes("bank")||h.includes("sales returns"))return "finance";
  if(h.includes("target")||h.includes("route")||h.includes("salesman")||h.includes("create salesman"))return "team";
