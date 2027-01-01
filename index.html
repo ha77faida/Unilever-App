@@ -53,11 +53,12 @@ button.danger{background:#fff0ed;color:#b33c2d}
 .sync-counts>div{background:#ffffffb8;border-radius:10px;padding:10px}
 .sync-counts strong{display:block;font-size:20px}
 
+.admin-menu-intro{padding:12px 13px;margin:4px 0 10px;border-radius:12px;background:#f2f7f3;color:#52665a;font-size:12px}.admin-section-title{font-size:18px;font-weight:800;margin:8px 2px 12px;color:var(--green)}.drawer .drawer-group{margin:10px 0 6px;padding:5px 10px;color:#718078;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
 </style>
 </head>
 <body>
 <header class="app-header"><div><h1>Unilever Sales App</h1></div><button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></header>
-<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong>Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="returns">↩️　Sales Return</button><button class="drawer-link" data-drawer-nav="routes">🗺️　My Routes & Targets</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
+<div id="drawerBackdrop" class="drawer-backdrop"><nav class="drawer" aria-label="Main menu"><div class="drawer-head"><strong id="drawerTitle">Menu</strong><button type="button" class="secondary" id="menuClose">✕</button></div><div id="adminMenuLinks" style="display:none"></div><button class="drawer-link" data-drawer-nav="invoice">🧾　Invoice</button><button class="drawer-link" data-drawer-nav="issue">📦　Stock issue</button><button class="drawer-link" data-drawer-nav="closing">📋　Evening closing</button><button class="drawer-link" data-drawer-nav="cash">💵　Cash collection</button><button class="drawer-link" data-drawer-nav="bank">🏦　Bank deposits</button><button class="drawer-link" data-drawer-nav="warehouse" id="salesmanWarehouseNav" style="display:none">🏬　Warehouse</button><button class="drawer-link" data-drawer-nav="returns">↩️　Sales Return</button><button class="drawer-link" data-drawer-nav="routes">🗺️　My Routes & Targets</button><button class="drawer-link" data-drawer-nav="history">🕘　History</button><button class="drawer-link" data-drawer-nav="dayUpload">☁️　Day-end upload</button><button class="drawer-link" data-drawer-nav="settings">⚙️　Settings</button></nav></div><div id="actionNotice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle"><div class="noticeBox"><div class="noticeTitle" id="noticeTitle">Unilever Sales App</div><p class="noticeBody" id="noticeBody"></p><button id="noticeClose" class="noticeClose" type="button" onclick="closeNotice()">OK</button></div></div>
 <section id="loginScreen" class="card">
 <h2>Welcome to Unilever Sales</h2><p class="muted">Sign in with your company account.</p>
 <label>Email</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="Your account email">
@@ -204,7 +205,38 @@ window.addEventListener("online",()=>{if(cloudProfile)syncOfflineQueue();});
 window.addEventListener("offline",()=>paintSyncStatus("No internet · new entries will be stored on this phone"));
 
 function pakistanMidnightExpiry(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)-5*60*60*1000;}
-function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display=profile.role==="admin"?"none":"block";renderSettings();loadWarehouseAccess();if(profile.role==="salesman")loadMyInvoiceChangeRequests();if(profile.role==="admin"){loadAdminWarehouse();loadAdminSalesReturns();loadAdminWork();loadAdminExtras();}}
+function adminCardCategory(card){
+ const h=(card.querySelector("h2")?.textContent||"").toLowerCase();
+ if(h.includes("admin dashboard")||h.includes("recent invoices")||h==="sales summary")return "dashboard";
+ if(h.includes("customer"))return "customers";
+ if(h.includes("warehouse")||h.includes("stock")||h.includes("closing variances")||h.includes("expiry")||h.includes("batch"))return "inventory";
+ if(h.includes("cash")||h.includes("bank")||h.includes("sales returns"))return "finance";
+ if(h.includes("target")||h.includes("route")||h.includes("salesman")||h.includes("create salesman"))return "team";
+ if(h.includes("business day")||h.includes("approval")||h.includes("alert")||h.includes("audit")||h.includes("backup")||h.includes("excel report")||h.includes("low stock"))return "controls";
+ return "dashboard";
+}
+function openAdminSection(id){
+ closeDrawer();
+ const labels={dashboard:"Dashboard",sales:"Sales & Reports",customers:"Customers & Ledger",inventory:"Stock & Warehouse",finance:"Cash & Banking",team:"Sales Team & Planning",controls:"Admin Controls"};
+ const cards=[...$("adminHome").children].filter(x=>x.classList.contains("card"));
+ cards.forEach(card=>{
+  const c=adminCardCategory(card),h=(card.querySelector("h2")?.textContent||"").toLowerCase();
+  let show=id==="dashboard"?c==="dashboard":id==="sales"?(h.includes("product sales")||h.includes("salesman performance")||h.includes("daily sales")||h.includes("excel report")):c===id;
+  card.style.display=show?"":"none";
+ });
+ let heading=$("adminSectionHeading");
+ if(!heading){heading=document.createElement("div");heading.id="adminSectionHeading";heading.className="admin-section-title";$("adminHome").insertBefore(heading,$("adminHome").firstChild);}
+ heading.textContent=labels[id]||"Admin Dashboard";
+ document.querySelectorAll("[data-admin-nav]").forEach(b=>b.classList.toggle("active",b.dataset.adminNav===id));
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function setupAdminMenu(){
+ const host=$("adminMenuLinks");
+ const items=[["dashboard","▦","Dashboard"],["sales","▤","Sales & Reports"],["customers","♙","Customers & Ledger"],["inventory","▣","Stock & Warehouse"],["finance","₹","Cash & Banking"],["team","♧","Sales Team & Planning"],["controls","⚙","Admin Controls"]];
+ host.innerHTML='<div class="admin-menu-intro">Manage your company from one place. Choose a section below.</div>'+items.map(([id,ic,label])=>'<button type="button" class="drawer-link" data-admin-nav="'+id+'"><span style="width:27px">'+ic+'</span>'+label+'</button>').join("");
+ host.querySelectorAll("[data-admin-nav]").forEach(b=>b.addEventListener("click",()=>openAdminSection(b.dataset.adminNav)));
+}
+function setSignedInUI(profile){$("loginScreen").style.display="none";$("appShell").style.display="block";$("welcomeUser").textContent=profile.full_name||"Unilever User";$("roleLabel").textContent=profile.role==="admin"?"Administrator":"Salesman";$("adminHome").style.display=profile.role==="admin"?"block":"none";$("salesmanHome").style.display=profile.role==="admin"?"none":"block";$("salesBottomNav").style.display=profile.role==="admin"?"none":"grid";$("menuToggle").style.display="block";$("drawerTitle").textContent=profile.role==="admin"?"Admin Menu":"Menu";$("adminMenuLinks").style.display=profile.role==="admin"?"block":"none";document.querySelectorAll("[data-drawer-nav]").forEach(b=>b.style.display=profile.role==="admin"?"none":"");if(profile.role==="admin"){setupAdminMenu();openAdminSection("dashboard");}renderSettings();loadWarehouseAccess();if(profile.role==="salesman")loadMyInvoiceChangeRequests();if(profile.role==="admin"){loadAdminWarehouse();loadAdminSalesReturns();loadAdminWork();loadAdminExtras();}}
 function pakistanDayRange(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));const day=v.year+"-"+v.month+"-"+v.day;const next=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)+1)).toISOString().slice(0,10);return {day,start:day+"T00:00:00+05:00",end:next+"T00:00:00+05:00"};}
 function pakistanDateTime(value){return new Intl.DateTimeFormat("en-PK",{timeZone:"Asia/Karachi",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}).format(new Date(value));}
 function closeDrawer(){const d=$("drawerBackdrop");if(d)d.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");}
